@@ -1,0 +1,3285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omarchon</title>
+<meta name="description" content="Dig through ten lost mines, freeze wisps and recover the crown.">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--u:min(100vw / 580,100vh / 354);--v:min(100vw / 460,100vh / 336)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--background);color:var(--paper);font:600 clamp(12px,calc(8*var(--u)),22px)/1.5 "JetBrainsMono Nerd Font","Liberation Mono",monospace;user-select:none}
+canvas{display:block;image-rendering:pixelated}
+body>canvas{position:fixed;inset:0;touch-action:none}
+h1,p{margin:0}
+button{color:inherit;background:none;border:0;padding:0;cursor:pointer;font:inherit;pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:.7em}
+button:hover{color:var(--key)}
+button:focus-visible{outline:2px solid currentColor;outline-offset:6px}
+button:active{transform:translateY(2px)}
+svg{width:1.35em;height:1.35em;fill:currentColor;shape-rendering:crispEdges;flex-shrink:0}
+kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-width:2px;padding:0 .45em;line-height:1.55;border-radius:3px}
+.key,.ready{color:var(--key)}
+.urgent{color:var(--warn)}
+.screen{position:fixed;inset:0;display:none;place-items:center;text-align:center;pointer-events:none;background:color-mix(in srgb,var(--ink) 70%,transparent)}
+.screen.show{display:grid}
+.screen>div{background:var(--panel);padding:1.8em 2.3em;border:3px solid var(--slate);outline:4px solid var(--ink);box-shadow:0 6px var(--ink),0 0 0 6px var(--line),inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--line);display:flex;flex-direction:column;align-items:center;gap:.85em;max-width:92vw}
+.screen h1{font-size:1.9em;color:var(--brass);text-transform:uppercase;letter-spacing:.08em}
+.screen h1 canvas{height:.81em}
+.screen p{max-width:43em}
+.screen button{pointer-events:auto}
+#title{background:none;color:var(--cream)}
+#title>div{max-width:none;position:absolute;inset:0;padding:0;border:0;box-shadow:none;background:none;outline:0;display:block}
+#brand{position:absolute;left:50%;top:10%;transform:translateX(-50%);filter:drop-shadow(0 calc(2*var(--v)) var(--ink))}
+#wordmark{width:calc(362*var(--v));height:auto}
+#subtitle{display:flex;gap:calc(8*var(--v));justify-content:center;align-items:center;margin-top:calc(2*var(--v))}
+#subtitle canvas{height:calc(7*var(--v))}
+#subtitle i{background:linear-gradient(90deg,transparent,var(--gold));height:var(--v);width:calc(40*var(--v));position:relative}
+#subtitle i:after{content:"";position:absolute;right:0;top:calc(-1.5*var(--v));width:calc(4*var(--v));height:calc(4*var(--v));background:var(--gold);transform:rotate(45deg)}
+#subtitle i:last-child{transform:scaleX(-1)}
+#menu{position:absolute;bottom:9.1%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(9*var(--v));width:max-content}
+.play{--px:clamp(1.5px,var(--v),4px);position:relative;height:calc(28*var(--px));padding:0 calc(13*var(--px));gap:calc(7*var(--px));color:var(--ink);background:linear-gradient(var(--cream) 0% 8%,color-mix(in srgb,var(--gold) 73%,var(--cream)) 8% 50%,var(--gold) 50% 91%,var(--ember) 91%);box-shadow:calc(-2*var(--px)) 0 var(--gold),calc(2*var(--px)) 0 var(--gold),0 calc(3*var(--px)) color-mix(in srgb,var(--ember) 58%,var(--ink)),0 0 0 calc(2*var(--px)) var(--ink),0 calc(3*var(--px)) 0 calc(2*var(--px)) var(--ink),calc(-2*var(--px)) 0 0 calc(2*var(--px)) var(--ink),calc(2*var(--px)) 0 0 calc(2*var(--px)) var(--ink)}
+.play:hover{color:var(--ink);filter:brightness(1.14);transform:translateY(calc(-1*var(--px)))}
+.play:active{transform:translateY(calc(2*var(--px)))}
+.play canvas{height:calc(8.5*var(--px))}
+.play svg{width:calc(8*var(--px));height:calc(10*var(--px))}
+#menu kbd{font-size:calc(6*var(--px));font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+#objective,#newRun{color:var(--cream);font-size:clamp(12px,calc(7*var(--v)),24px);text-shadow:0 2px var(--ink),0 0 6px var(--ink)}
+#newRun{color:var(--gold)}
+#tools{position:absolute;left:3%;right:3%;bottom:4.7%;display:flex;justify-content:space-between;font-size:clamp(12px,calc(7.5*var(--v)),26px)}
+#tools button{color:var(--cream);padding:.6em;gap:.6em;text-shadow:0 2px var(--ink)}
+#tools button:hover,#newRun:hover{color:var(--jade)}
+#tools svg{color:var(--gold)}
+#tools kbd{color:color-mix(in srgb,var(--cream) 68%,var(--slate))}
+#record{position:absolute;left:3.5%;top:5%;color:var(--cream);font-size:.87em;text-shadow:2px 2px var(--ink);display:flex;align-items:center;gap:.65em}
+#record svg{color:var(--gold)}
+#record{box-shadow:0 0 1em var(--ink);background:var(--ink);padding:.25em .6em}
+#scoreLabel.combo{color:var(--key)}
+#hud{position:fixed;inset:0;pointer-events:none;--s:calc(var(--u)*8);font-size:var(--s)}
+#top,#bottom{position:absolute;width:calc(var(--u)*579);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:0 .7em}
+#top{bottom:calc(50% + 146*var(--u));height:calc(31*var(--u));font-variant-numeric:tabular-nums}
+#bottom{top:calc(50% + 154*var(--u));height:calc(23*var(--u));font-size:calc(var(--u)*6.45);gap:1em}
+#stage,#depth{display:block}
+#stage{font-size:1.1em;font-weight:800;line-height:1.25}
+.small{text-transform:uppercase;color:var(--soft);font-size:.72em;letter-spacing:.11em}
+#depth{color:var(--brass)}
+.stat{display:flex;align-items:center;gap:.55em}
+.stat svg{width:1.6em;height:1.6em}
+#hearts{display:flex;align-items:center;gap:.2em;color:var(--warn)}
+#hearts svg{height:1.22em;width:1.22em}
+#hearts svg.spent{color:var(--line)}
+#lives{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#scores{display:flex;gap:1.8em;line-height:1.2}
+#scores b{font-size:1.24em;display:block}
+#score{color:var(--brass)}
+#power{display:block;text-align:left;min-width:7.8em;text-transform:uppercase;font-size:.9em;line-height:1.2}
+#meter{display:flex;gap:.25em;margin-top:.38em}
+#meter i{height:.36em;background:var(--line);flex:1}
+#meter .full{background:var(--key);box-shadow:0 0 .45em color-mix(in srgb,var(--key) 36%,transparent)}
+#hint{margin-right:auto;white-space:nowrap;color:var(--soft)}
+#help table{text-align:left;border-spacing:1em .45em}
+#help td:first-child{white-space:nowrap}
+#help .book{display:grid;grid-template-columns:repeat(2,1fr);gap:1em;text-align:left;max-width:45em}
+.book span{line-height:1.5;font-size:.9em}
+.book b{color:var(--brass)}
+#help>div{pointer-events:auto;max-height:92vh;overflow:auto}
+#help button,.link{color:var(--key)}
+#help button:hover,.link:hover{color:var(--paper)}
+#over-best{color:var(--key)}
+#over-best:empty{display:none}
+#over-detail{max-width:34em;white-space:pre-line}
+#over-title canvas{max-width:72vw;height:auto;width:12em}
+#hud:has(~ .screen.show:not([hidden])) button{pointer-events:none}
+#over.win>div{border-color:var(--gold)}
+#over.win>div::before{content:"";background:var(--gold);width:3.2em;height:2.1em;clip-path:polygon(0 0,28% 42%,50% 0,72% 42%,100% 0,88% 100%,12% 100%)}
+#title .play{animation:appear .38s ease-out both}
+@keyframes appear{from{opacity:0;translate:0 .5em}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){#title .play{animation:none}}
+#between .play,#over .play{font-size:.96em;font-weight:bold;margin-top:.6em}
+@media(min-aspect-ratio:2/1){#brand{top:7%}}
+@media(max-aspect-ratio:4/3){
+  #brand{top:13%}
+  #tools{bottom:2.5%}
+  #menu{bottom:13%}
+}
+@media(max-width:640px),(max-height:500px){
+  #help .book{grid-template-columns:1fr}
+  .screen>div{padding:1em}
+  #tools kbd,#menu kbd{display:none}
+  .play{--px:clamp(1.25px,var(--v),2px)}
+  #objective{font-size:clamp(9px,2.4vw,14px)}
+}
+@media(max-aspect-ratio:1/1){
+  #brand{top:17%}
+  #menu{bottom:14%}
+  #title #tools{font-size:13px}
+}
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+  <symbol id="heart" viewBox="0 0 13 12"><path d="M2 1h3v1h1v1h1V2h1V1h3v1h1v1h1v4h-1v1h-1v1h-1v1H9v1H8v1H5v-1H4v-1H3V9H2V8H1V7H0V3h1V2h1z"/><path d="M2 3h2v1H3v2H2z" style="fill:var(--cream)"/></symbol>
+  <symbol id="shard" viewBox="0 0 16 16"><path d="M4 1h8l3 5-7 9L1 6z" style="fill:var(--sea)"/><path d="M4 1h8l3 5H1z" style="fill:var(--ice)"/><path d="M1 6h9l-2 9z" style="fill:var(--jade)"/><path d="M4 1 1 6h4l3-5" style="fill:var(--cream)"/></symbol>
+  <symbol id="lamp" viewBox="0 0 16 16"><path d="M6 0h4v1h1v3h2v2h-1v7h1v2H3v-2h1V6H3V4h2V1h1zm1 2v2h2V2zm-1 4v7h4V6z" fill-rule="evenodd"/><path d="M7 8h2v4H7z" style="fill:var(--ember)"/></symbol>
+  <symbol id="book" viewBox="0 0 16 16"><path d="M0 2h6v1h1v1h2V3h1V2h6v12h-6v1H6v-1H0zm2 2v8h4v1h1V6H6V5H5V4zm12 0h-3v1h-1v1H9v7h1v-1h4z" fill-rule="evenodd"/></symbol>
+  <symbol id="speaker" viewBox="0 0 16 16"><path d="M0 6h3V5h1V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H3v-1H0zM10 5h1v1h1v4h-1v1h-1zM12 2h1v1h1v1h1v2h1v4h-1v2h-1v1h-1v1h-1v-2h1v-2h1V6h-1V4h-1z"/></symbol>
+  <symbol id="silence" viewBox="0 0 16 16"><path d="M0 6h3V5h1V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H3v-1H0zM10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/></symbol>
+  <symbol id="playArrow" viewBox="0 0 8 10"><path d="M0 0h2v1h1v1h2v1h1v1h2v2H6v1H5v1H3v1H2v1H0z"/></symbol>
+  <symbol id="cup" viewBox="0 0 16 16"><path d="M3 1h10v1h3v5h-2v2h-2V7h2V4h-1v3h-1v2h-2v2H9v2h3v2H4v-2h3v-2H6V9H4V7H3V4H2v3h2v2H2V7H0V2h3z"/></symbol>
+</defs></svg>
+<div id="hud" hidden>
+  <div id="top">
+    <div><span class="small" id="depth"></span><b id="stage"></b></div>
+    <div id="hearts" aria-label="Lives"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><span id="lives"></span></div>
+    <div class="stat"><svg><use href="#shard"/></svg><b id="gems"></b></div>
+    <div class="stat"><svg style="color:var(--brass)"><use href="#lamp"/></svg><b id="clock"></b></div>
+    <button data-key="Space" id="power"><span id="charge"></span><span id="meter"><i></i><i></i><i></i><i></i></span></button>
+    <div id="scores">
+      <div><span class="small" id="scoreLabel">Score</span><b id="score">0</b></div>
+      <div><span class="small">Best</span><b id="best">—</b></div>
+    </div>
+    <button data-key="Escape" aria-label="Pause"><svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+  </div>
+  <div id="bottom">
+    <span id="hint"></span><span><kbd>WASD</kbd> Dig</span><span><kbd>Shift</kbd> Reach</span>
+    <button data-key="Space"><kbd>Space</kbd> Pulse</button><button data-key="Slash"><kbd>H</kbd> Guide</button>
+    <button data-key="KeyM" aria-label="Toggle sound"><svg><use class="audioIcon" href="#speaker"/></svg></button>
+  </div>
+</div>
+<div id="title" class="screen show"><div>
+  <section id="brand">
+    <h1 aria-label="Omarchon"><canvas id="wordmark" width="364" height="70">OMARCHON</canvas></h1>
+    <div id="subtitle"><i></i><span id="tagline">Beneath the mountain</span><i></i></div>
+  </section>
+  <span id="record" hidden><svg><use href="#cup"/></svg> <span id="previous"></span></span>
+  <section id="menu">
+    <button class="play" data-key="Space"><svg><use href="#playArrow"/></svg><span id="startText">Start expedition</span><kbd>Space</kbd></button>
+    <span id="objective">Break ten seals and recover the lost crown.</span>
+    <button data-key="KeyN" id="newRun" hidden>N  New expedition</button>
+  </section>
+  <section id="tools">
+    <button data-key="Slash"><svg><use href="#book"/></svg>Field guide <kbd>H</kbd></button>
+    <button data-key="KeyM"><svg><use class="audioIcon" href="#speaker"/></svg><span id="soundLabel">Sound on</span> <kbd>M</kbd></button>
+  </section>
+</div></div>
+<div id="between" class="screen show" hidden><div>
+  <h1 id="result"></h1><p id="reason"></p>
+  <button class="play" data-key="Space"><kbd>Space</kbd> <span id="next"></span></button>
+</div></div>
+<div id="paused" class="screen"><div>
+  <h1 id="pauseHeading">Paused</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+  <button class="link" data-key="Slash"><svg><use href="#book"/></svg> Field guide <kbd>H</kbd></button>
+</div></div>
+<div id="over" class="screen"><div>
+  <h1 id="over-title">Game over</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <button class="play" data-key="Space"><kbd>Space</kbd> Play again</button>
+</div></div>
+<div id="help" class="screen"><div>
+  <h1 id="guideHeading">Field guide</h1>
+  <div class="book">
+    <span><b>Crystals</b><br>Dig to the quota, then enter the gold gate. Collect within 3 seconds to chain up to 4× points.</span>
+    <span><b>Boulders</b><br>A resting rock waits on your helmet. Step aside to drop it. Catch falling crystals and dodge falling rocks.</span>
+    <span><b>Lantern pulse</b><br>Freeze rocks and wisps for 4 seconds. Collect four crystals to recharge. Your clock keeps ticking.</span>
+    <span><b>Wisps</b><br>Wisps follow walls. Drop a rock on one to make crystals or touch it while frozen to collect it.</span>
+  </div>
+  <table>
+    <tr><td class="key">Arrows / WASD</td><td>Move, dig and push rocks sideways</td></tr>
+    <tr><td class="key">Shift + direction</td><td>Dig or collect without stepping</td></tr>
+    <tr><td class="key">Space / Enter</td><td>Start, continue or use your pulse</td></tr>
+    <tr><td class="key">Hold R</td><td>Retry at the cost of one life</td></tr>
+    <tr><td class="key">Esc / P</td><td>Pause or resume. Q leaves while paused.</td></tr>
+    <tr><td class="key">M</td><td>Toggle audio</td></tr>
+  </table>
+  <button data-key="Slash"><kbd>H</kbd> Close guide</button>
+</div></div>
+
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = launchParam('seed') === null ? 'omarchon' : 'omarchon:preview';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = false;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = null;
+
+const camera = new THREE.OrthographicCamera(-290, 290, 177, -177, 0.1, 1000);
+camera.position.z = 500;
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash', 'F1', 'KeyH'],
+  reach: ['ShiftLeft', 'ShiftRight'], retry: ['KeyR'], fresh: ['KeyN'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+let _noiseBuf = null;
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  if (!_noiseBuf || _noiseBuf.sampleRate !== _audio.sampleRate) {
+    _noiseBuf = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * 1.5), _audio.sampleRate);
+    const data = _noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const t = _audio.currentTime;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = _noiseBuf;
+  source.loop = true;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t, Math.random() * 1.2, seconds);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — Omarchon · Beneath the Mountain
+// =============================================================================
+const WIDTH = 29, HEIGHT = 15, SIZE = WIDTH * HEIGHT;
+const chambers = [
+  {
+    name: 'The Overgrowth', need: 8, time: 160,
+    hint: 'Dig through soil. Collect 8 crystals and enter the golden gate.',
+    map: [
+      '#############################',
+      '#   ...o......*....o....*...#',
+      '# P  *....*.....#####.......#',
+      '#   .....####....   ...o....#',
+      '####...o......o.. * ...###..#',
+      '#.....##...*............*...#',
+      '#..*......o...######..o.....#',
+      '#....o....*...........*.....#',
+      '#...####.....*...o....###...#',
+      '#.o......o.....####....  ...#',
+      '#.*....*......o.....*..     #',
+      '#....####..o.....*.....  E  #',
+      '#............*.........     #',
+      '#..*....o.......o....o.######',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Copper Hollow', need: 10, time: 170,
+    hint: 'Push resting rocks sideways. Hold Shift to dig or collect in place.',
+    map: [
+      '#############################',
+      '#..*......o....*..o.....*...#',
+      '#....o....*.......*..o....o.#',
+      '#.o..*..####....####.###..*.#',
+      '#.#...     ...o....      ...#',
+      '#...    o   ..*..   o    ...#',
+      '#.  P  ooo  .....  ooo   ...#',
+      '#.    ooooo ..o.. ooooo  *..#',
+      '############..*..############',
+      '#..*..*.o..........o..*..*..#',
+      '#.o.....*..#####...*.....o..#',
+      '#.*...o......*....o..##..*..#',
+      '#...###.o...o.o...*......##.#',
+      '#.E.....*...*.*......o......#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'The Faultline', need: 12, time: 180,
+    hint: 'Catch falling crystals. Use Space to freeze a rockslide for 4 seconds.',
+    map: [
+      '#############################',
+      '#.....o...*...  P  ....o..*.#',
+      '#.*..#*#....o.    .o..#*#...#',
+      '#....#*#..o.*.####.*..#*#..o#',
+      '#.o..#*#..*....  .....#*#..*#',
+      '#.*..#.#.####..  ..o..#.#...#',
+      '###..# #....o..  ..*..# #...#',
+      '#....# #.o..### >###..# #.o.#',
+      '#..o... .*...o....o..  ...*.#',
+      '#..*.   ..o..*....*..   ..#.#',
+      '#....o..#####..o...####..*..#',
+      '#.o..*...o.....*....o....o..#',
+      '#.*.###..*..o.###...*..###..#',
+      '#.......o...*..E..*....o....#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Obsidian Vault', need: 14, time: 190,
+    hint: 'Wisps follow walls. Freeze them with Space and touch them to collect.',
+    map: [
+      '#############################',
+      '#  P    ..o..*...o...*...o..#',
+      '#     o...*....o.*..o....*..#',
+      '#######.#####..*..########..#',
+      '#..*....     .....      <  .#',
+      '#.o...o. ###   ..  ####### .#',
+      '#.*..... ### ^ ..  ####### .#',
+      '#..###..     ..*..         .#',
+      '#..*....##.o..###..o.##..*..#',
+      '#....o..*..*...*...*..*..o..#',
+      '#.#######..##...##..#######.#',
+      '#.       .o...o...o.       .#',
+      '#.  >    .*..###..*.  >    .#',
+      '#..*..o....*..E..*....o..*..#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'The Quarry', need: 16, time: 195,
+    hint: 'Drop boulders onto wisps to shatter them into crystals.',
+    map: [
+      '#############################',
+      '#..*..o..*..  P  ..*..o..*..#',
+      '#..o..*..o.. ... ..o..*..o..#',
+      '#.##..o..##...*...##..o..##.#',
+      '#..*..o..*..#####..*..o..*..#',
+      '#.o........o.o.o.o........o.#',
+      '#...       ..*.*..       ...#',
+      '#... >     .......     < ...#',
+      '#..#########.....#########..#',
+      '#..*..o..*...o.o...*..o..*..#',
+      '#..o..*..o..*...*..o..*..o..#',
+      '#.###...###..   ..###...###.#',
+      '#..*..o..*..  >  ..*..o..*..#',
+      '#.....*..####.E.####..*.....#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Sunken Cistern', need: 16, time: 200,
+    hint: 'Push plug boulders sideways to drain the cistern vaults.',
+    map: [
+      '#############################',
+      '#  P   .#..*..o..*..#.   *  #',
+      '#  ... .#..o..*..o..#. ...  #',
+      '####.####.##..*..##.####.####',
+      '#..*.o.....  ...  .....o.*..#',
+      '#..o...###..o * o..###...o..#',
+      '#.*... #*# .#####. #*# ...*.#',
+      '#.###. #*   .....   *# .###.#',
+      '#..*.. ###   <     ### ..*..#',
+      '#..o..  ...#######...  ..o..#',
+      '#.*.##..*..o..*..o..*..##.*.#',
+      '#...#   o..*..o..*..o   #...#',
+      '#.o.# > ...#######... < #.o.#',
+      '#.*.....*..   E   ..*.....*.#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Ember Shafts', need: 18, time: 205,
+    hint: 'Trigger rockslides down the shafts, then freeze the rush.',
+    map: [
+      '#############################',
+      '# P  ..o..*..o..o..*..o.....#',
+      '#    .#*#...#*##*#...#*#..*.#',
+      '####..#*#.*.o....o.*.#*#..o.#',
+      '#..*..#.#...##..##...#.#....#',
+      '#..o..#.#.o..*..*..o.#.#.##.#',
+      '#.....#.#..########..#.#..*.#',
+      '#.###.#              #.#..o.#',
+      '#..*..#  >        <  #.#....#',
+      '#..o..####..#####..###.#.##.#',
+      '#.*..*....o..*.*..o....*..*.#',
+      '#..##......*.o.o.*......##..#',
+      '#..*..     .......     ..*..#',
+      '#..... >   ..###..   < ...E.#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Crystal Labyrinth', need: 18, time: 210,
+    hint: 'Carve shortcuts through the rings. Freeze wisps to clear a path.',
+    map: [
+      '#############################',
+      '# P      ...o...o...        #',
+      '#  #####..*...*...*..#####  #',
+      '#  #.*.#..#########..#.*.#  #',
+      '#  #.*.#  >  ...  <  #.*.#  #',
+      '#  #.o.##.###.o.###.##.o.#  #',
+      '#..#.*..o..*..*..*..o..*.#..#',
+      '#..###..#...#####...#..###..#',
+      '#..#.*..o..*..E..*..o..*.#..#',
+      '#  #.o.##.###...###.##.o.#  #',
+      '#  #.*.#  <  ...  >  #.*.#  #',
+      '#  #...#..#########..#...#  #',
+      '#  #####..*..*.*..*..#####  #',
+      '# *      ..o.....o.. >    * #',
+      '#############################',
+    ],
+  },
+  {
+    name: 'The Iron Depths', need: 20, time: 220,
+    hint: 'Use every trick: push rocks, shatter wisps, and chain your pulse.',
+    map: [
+      '#############################',
+      '#..*..o..*..  P  ..*..o..*..#',
+      '#..o..*..o.. ... ..o..*..o..#',
+      '#.#####.###..ooo..###.#####.#',
+      '#.*...#... ..***.. ...#...*.#',
+      '#.o.o.#   .#######.   #.o.o.#',
+      '#.*.*.# > ...o.o... < #.*.*.#',
+      '###.###..*...*.*...*..###.###',
+      '#..o...####..###..####...o..#',
+      '#..*..o...  .....  ...o..*..#',
+      '#.##..*..o. ##.## .o..*..##.#',
+      '#.*...o..*.  > <  .*..o...*.#',
+      '#.o..###..*..###..*..###..o.#',
+      '#.*......o....E....o......*.#',
+      '#############################',
+    ],
+  },
+  {
+    name: 'Sanctum of Omarchon', need: 16, time: 210,
+    hint: 'Break the last seal. Claim the crown in the heart of the sanctum.',
+    map: [
+      '#############################',
+      '#..*....o....   P  ...o..*..#',
+      '#.o..o..*....o####..o.*..o..#',
+      '#.*..*..###..*...*..###..*..#',
+      '#.#####....o..o.o..o..####..#',
+      '#.    <  ..*.#####...*   < .#',
+      '#. ####  .o.         . ### .#',
+      '#. ####  .*. ###H### . ### .#',
+      '#.       ...  >      .     .#',
+      '#..o..*..##..#####..##..*...#',
+      '#..*..o...*....*....*...o...#',
+      '#.###.*.o....o...o....o.*.#.#',
+      '#..*....*..####.####..*...*.#',
+      '#.o..*...o...*...*...o..*...#',
+      '#############################',
+    ],
+  },
+];
+
+const dirs = [-WIDTH, 1, WIDTH, -1], headings = '^>v<';
+const isWisp = c => headings.includes(c);
+const isStone = c => c === 'o' || c === '*';
+const pad = n => String(n).padStart(2, '0');
+const timeText = seconds => pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+const PULSE = 4, CHARGE = 4, TICK = 0.145;
+const xOf = i => i % WIDTH, yOf = i => Math.floor(i / WIDTH);
+const chamber = r => chambers[r.level];
+const unlocked = r => r.gems >= chamber(r).need;
+
+function expedition(level = 0, lives = 3, score = 0) {
+  const {map, time} = chambers[level];
+  const cells = [...map.join('')], hero = cells.indexOf('P');
+  cells[hero] = ' ';
+  return {
+    version: 2, level, lives, score, entry: score, cells, hero, facing: 1, lookY: 0,
+    motion: Array(SIZE).fill(0), elapsed: 0, tick: 0, clock: time,
+    charge: CHARGE, pulse: 0, gems: 0, combo: 0, streak: 0,
+    phase: 'live', reason: '', bonus: 0, started: false,
+  };
+}
+
+// A stored game is a single, self-contained simulation snapshot. No DOM or Three objects.
+function validRun(r) {
+  if (r?.version !== 2 || !Number.isInteger(r.level) || !chamber(r)) return false;
+  const {map, time} = chamber(r);
+  const original = map.join('');
+  if (!Array.isArray(r.cells) || r.cells.length !== SIZE ||
+      !Array.isArray(r.motion) || r.motion.length !== SIZE ||
+      !r.cells.every((c, i) => {
+        if ('#EH'.includes(original[i])) return c === original[i];
+        return typeof c === 'string' && c.length === 1 && ' .o*^>v<'.includes(c);
+      }) || !r.motion.every((m,i) => [0,1,2].includes(m) && (!m || isStone(r.cells[i])))) return false;
+  if (!['live','clear','down'].includes(r.phase) || typeof r.reason !== 'string' || typeof r.started !== 'boolean') return false;
+  if (r.phase === 'clear' && (r.level === chambers.length-1 || !unlocked(r) || r.cells[r.hero] !== 'E')) return false;
+  if (r.phase !== 'clear' && r.cells[r.hero] !== ' ') return false;
+  return ['level','hero','gems','entry','score','lives','charge','combo','bonus','tick'].every(k => Number.isSafeInteger(r[k]) && r[k] >= 0)
+    && ['clock','elapsed','pulse','streak'].every(k => Number.isFinite(r[k]) && r[k] >= 0)
+    && r.lives >= 1 && r.lives <= 3 && r.clock <= time && r.pulse <= PULSE && r.charge <= CHARGE
+    && r.elapsed < TICK && r.score >= r.entry && r.gems < SIZE && r.combo <= 4 && [-1,1].includes(r.facing)
+    && (r.lookY === undefined || [-1,0,1].includes(r.lookY));
+}
+
+function lose(r, reason, emit) {
+  r.reason = reason;
+  r.phase = --r.lives ? 'down' : 'lost';
+  emit('death', r.hero);
+}
+function advance(r) {
+  if (r.phase === 'clear') return expedition(r.level + 1, r.lives, r.score);
+  if (r.phase === 'down') return expedition(r.level, r.lives, r.entry);
+  return r;
+}
+function collect(r, at, emit) {
+  r.cells[at] = ' ';
+  r.motion[at] = 0;
+  r.gems++;
+  r.combo = r.streak > 0 ? Math.min(4, r.combo + 1) : 1;
+  r.streak = 3;
+  r.score += 100 * r.combo;
+  r.charge = Math.min(r.charge + 1, CHARGE);
+  emit('gem', at, r.combo);
+  if (r.gems === chamber(r).need) emit('open', r.cells.indexOf(r.cells.includes('H') ? 'H' : 'E'));
+}
+function pulse(r, emit) {
+  if (r.pulse > 0) return;
+  if (r.charge < CHARGE) return emit('empty', r.hero);
+  r.pulse = PULSE;
+  r.charge = 0;
+  r.started = true;
+  emit('pulse', r.hero);
+}
+function move(r, dir, reach, emit) {
+  const d = dirs[dir], next = r.hero + d, tile = r.cells[next];
+  // Keep the last left/right profile when he tilts his lamp up or down.
+  r.lookY = Math.abs(d)===1 ? 0 : Math.sign(d);
+  if (Math.abs(d) === 1) r.facing = d;
+  if (tile === '#' || (reach && tile !== '.' && tile !== '*')) return false;
+  if (tile === 'o') {
+    if (Math.abs(d) !== 1 || r.motion[next] === 2 || r.cells[next+d] !== ' ') return false;
+    r.cells[next+d] = 'o';
+    r.cells[next] = ' ';
+    r.motion[next] = 0;
+    emit('push', next+d, next);
+  } else if (tile === 'E' || tile === 'H') {
+    if (!unlocked(r)) { emit('locked', next); return false; }
+    r.hero = next;
+    r.bonus = 500 + Math.ceil(r.clock) * 5;
+    r.score += r.bonus;
+    r.phase = tile === 'H' ? 'won' : 'clear';
+    emit('finish', next);
+    return true;
+  } else if (isWisp(tile)) {
+    if (r.pulse <= 0) { lose(r, 'A wisp snuffed out your lantern.', emit); return true; }
+    collect(r, next, emit);
+  } else if (tile === '*') {
+    collect(r, next, emit);
+  } else if (tile === '.') {
+    r.cells[next] = ' ';
+    r.score++;
+    emit('dig', next);
+  }
+  r.started = true;
+  if (!reach) r.hero = next;
+  emit(reach ? 'reach' : 'walk', next, d);
+  return true;
+}
+
+// Scan bottom up. Motion 1 telegraphs an unsupported object for a beat, 2 is falling.
+// A stone already resting on the helmet waits until its support steps away.
+function gravity(r, emit) {
+  const {cells, motion, hero} = r;
+  const empty = i => cells[i] === ' ' && i !== hero;
+  for (let i = SIZE - WIDTH - 2; i > WIDTH; --i) {
+    const c = cells[i];
+    if (!isStone(c)) continue;
+    const below = i + WIDTH, falling = motion[i] === 2;
+    if (below === hero && falling) {
+      if (c === '*') { collect(r, i, emit); continue; }
+      return lose(r, 'A falling boulder caught you.', emit);
+    }
+    if (falling && isWisp(cells[below])) {
+      r.score += 250;
+      for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+        const j = below + y * WIDTH + x;
+        if ('#EH'.includes(cells[j]) || j === hero) continue;
+        cells[j] = '*';
+        motion[j] = 0;
+      }
+      emit('burst', below);
+      continue;
+    }
+    let to = 0;
+    if (empty(below)) to = below;
+    else if ('#o*'.includes(cells[below])) {
+      for (const side of [-1, 1]) {
+        if (empty(i+side) && empty(below+side)) { to = below + side; break; }
+      }
+    }
+    if (!to) {
+      motion[i] = 0;
+      if (falling) emit(c === '*' ? 'tinkle' : 'thud', i);
+    } else if (!motion[i]) {
+      motion[i] = 1;
+    } else {
+      cells[to] = c;
+      cells[i] = ' ';
+      motion[i] = 0;
+      motion[to] = 2;
+      emit('fall', to, i);
+    }
+  }
+}
+
+function drift(r, emit) {
+  const {cells} = r;
+  const pending = [];
+  for (let i = WIDTH; i < SIZE - WIDTH; i++) if (isWisp(cells[i])) pending.push(i);
+  for (const i of pending) {
+    const dir = headings.indexOf(cells[i]), left = (dir + 3) % 4;
+    // Follow the left wall, turn right in place at a dead end.
+    const facing = cells[i+dirs[left]] === ' ' ? left : dir;
+    const to = i + dirs[facing];
+    if (to === r.hero) return lose(r, 'A wisp snuffed out your lantern.', emit);
+    if (cells[to] === ' ') {
+      cells[to] = headings[facing];
+      cells[i] = ' ';
+      emit('drift', to, i);
+    } else cells[i] = headings[(dir + 1) % 4];
+  }
+}
+
+function step(r, dt, emit) {
+  if (!r.started || r.phase !== 'live') return;
+  r.clock = Math.max(0, r.clock - dt);
+  if (!r.clock) return lose(r, 'Your lantern went dark.', emit);
+  r.streak = Math.max(0, r.streak - dt);
+  if (!r.streak) r.combo = 0;
+  if (r.pulse > 0) {
+    r.pulse = Math.max(0, r.pulse - dt);
+    if (!r.pulse) emit('thaw', r.hero);
+    return;
+  }
+  r.elapsed += dt;
+  if (r.elapsed < TICK) return;
+  r.elapsed -= TICK;
+  r.tick++;
+  gravity(r, emit);
+  if (r.phase === 'live' && r.tick % 2 === 0) drift(r, emit);
+}
+// End simulation
+
+// The fixed-step game only sends events out. Animation and audio never feed back into the rules.
+let inGame=false, run, checkpoint = null, prepared = false;
+let queuedReach = false, moveDelay = 0, blockedDelay = 0, lastBlockedDir = -1, queued = -1, holdRetry = 0;
+let heldOrder = [], saveDirty = false;
+let message = '', messageTime = 0, transition = 0, confirmNew = false;
+const directions = ['up', 'right', 'down', 'left'];
+function canStep(r, dir, reach) {
+  const d = dirs[dir], next = r.hero + d, tile = r.cells[next];
+  if (tile === '#' || (reach && tile !== '.' && tile !== '*')) return false;
+  if (tile === 'o') return Math.abs(d) === 1 && r.motion[next] !== 2 && r.cells[next+d] === ' ';
+  if (tile === 'E' || tile === 'H') return unlocked(r);
+  return true;
+}
+
+function saveRun() {
+  if (!FIXED_SEED && inGame && run && ['live','down','clear'].includes(run.phase))
+    saved.set('state', run);
+}
+function prepare() {
+  if (!FIXED_SEED) {
+    const data = saved.get('state', null);
+    if (validRun(data)) checkpoint = data;
+  }
+  $('newRun').hidden = !checkpoint;
+  if (checkpoint) {
+    $('startText').textContent = 'Continue';
+    $('objective').textContent = 'Chamber ' + pad(checkpoint.level+1) + '  ·  ' + chamber(checkpoint).name;
+  }
+  wordmark();
+  printPixel($('tagline'),'Beneath the mountain',cream,4);
+  printPixel($('startText'),$('startText').textContent,ink,3,1);
+  const titleColor = light ? tone(gold,.32,1.5) : gold;
+  printPixel($('guideHeading'),'Field guide',titleColor,3,1);
+  printPixel($('pauseHeading'),'Paused',titleColor,3,1);
+  if(best>0) {
+    $('record').hidden=false;
+    setText('previous','BEST  ' + formatScore(best));
+  }
+  addEventListener('pagehide', saveRun);
+  addEventListener('blur', () => {
+    if (state === 'playing') { show('paused'); saveRun(); }
+  });
+  addEventListener('keydown', e => {
+    if (ACTIONS.mute.includes(e.code) && !e.repeat) audioChanged=true;
+    if (state === 'playing' && ACTIONS.help.includes(e.code) && !e.repeat) show('paused');
+  });
+  for (const el of document.querySelectorAll('[data-key]')) {
+    el.addEventListener('click', () => {
+      const code = el.dataset.key;
+      dispatchEvent(new KeyboardEvent('keydown', {code}));
+      dispatchEvent(new KeyboardEvent('keyup', {code}));
+    });
+  }
+}
+function begin(data) {
+  run = data;
+  score = run.score;
+  moveDelay = blockedDelay = holdRetry = transition = messageTime = 0;
+  queued = lastBlockedDir = -1;
+  heldOrder.length = 0;
+  saveDirty = false;
+  message = '';
+  resetArt();
+}
+function reset() {
+  // The frame also calls reset once for the backdrop at boot.
+  inGame = prepared;
+  begin(prepared && checkpoint ? checkpoint : expedition());
+  if (prepared) checkpoint = null;
+  prepared = true;
+}
+function screenInput(code) {
+  if (state !== 'title' || !checkpoint) return false;
+  if (code === 'KeyN') {
+    if (!confirmNew) {
+      confirmNew = true;
+      $('newRun').textContent = 'Press N again to replace save';
+    } else {
+      checkpoint = null;
+      if (!FIXED_SEED) saved.remove('state');
+      startRound();
+    }
+    return true;
+  }
+  confirmNew = false;
+  $('newRun').textContent = 'N  New expedition';
+  return false;
+}
+function notice(text, seconds = 2.4) {
+  message = text;
+  messageTime = seconds;
+}
+function finishRound() {
+  const won = run.phase === 'won';
+  if (!FIXED_SEED) saved.remove('state');
+  const finalScore = formatScore(score);
+  const title = won ? 'Crown recovered' : 'Expedition lost';
+  const detail = (won ? 'You brought the Holy Omarchon back to the surface.' : run.reason)
+    + '\n' + finalScore + ' points';
+  endRound(won, {title, detail});
+  $('over').classList.toggle('win',won);
+  printPixel($('over-title'),title,light?tone(gold,.32,1.5):gold,3,1);
+}
+function update(dt) {
+  if (run.phase !== 'live') {
+    transition += dt;
+    if (transition > 0.3 && (wasPressed('action') || wasClicked())) {
+      begin(advance(run));
+      saveRun();
+      sound(262, 0.22, 'triangle', 523, 0.12);
+    }
+    return;
+  }
+  const oldTime = Math.ceil(run.clock), oldTick = run.tick;
+  messageTime = Math.max(0, messageTime - dt);
+  holdRetry = isHeld('retry') ? holdRetry + dt : 0;
+  if (holdRetry >= 1) lose(run, 'You left the chamber behind.', effect);
+  if (run.phase === 'live' && wasPressed('action')) pulse(run, effect);
+
+  for (let d = 0; d < 4; d++) if (wasPressed(directions[d])) {
+    const idx = heldOrder.indexOf(d);
+    if (idx >= 0) heldOrder.splice(idx, 1);
+    heldOrder.push(d);
+    queued = d;
+    queuedReach = isHeld('reach') || wasPressed('reach');
+  }
+  for (let i = heldOrder.length - 1; i >= 0; i--) if (!isHeld(directions[heldOrder[i]])) heldOrder.splice(i, 1);
+  moveDelay = Math.max(0, moveDelay - dt);
+  blockedDelay = Math.max(0, blockedDelay - dt);
+  const hasQueued = queued >= 0;
+  let dir = hasQueued ? queued : (heldOrder.length ? heldOrder[heldOrder.length - 1] : -1);
+  let acted = false;
+  if (run.phase === 'live' && dir >= 0 && !moveDelay) {
+    const reach = isHeld('reach') || wasPressed('reach') || (hasQueued && queuedReach);
+    // Corner assist: when two directions are held and the newer one is still blocked, keep sliding along the open one.
+    if (heldOrder.length > 1 && !canStep(run, dir, reach)) {
+      const alt = heldOrder[heldOrder.length - 1] === dir ? heldOrder[heldOrder.length - 2] : heldOrder[heldOrder.length - 1];
+      if (canStep(run, alt, reach)) dir = alt;
+    }
+    if (dir !== lastBlockedDir || !blockedDelay || hasQueued) {
+      if (move(run, dir, reach, effect)) {
+        moveDelay = 0.132;
+        lastBlockedDir = -1;
+        blockedDelay = 0;
+        acted = true;
+      } else {
+        lastBlockedDir = dir;
+        blockedDelay = 0.132;
+      }
+    }
+    queued = -1;
+  }
+  step(run, dt, effect);
+  score = run.score;
+  if (run.phase === 'won' || run.phase === 'lost') return finishRound();
+  if (oldTime !== Math.ceil(run.clock) && oldTime <= 11) sound(220, 0.18, 'triangle', 150, 0.09);
+  if (acted || wasPressed('action') || (oldTick !== run.tick && worldChanged)) saveDirty = true;
+  if (run.phase !== 'live' || (saveDirty && oldTime !== Math.ceil(run.clock))) {
+    saveRun();
+    saveDirty = false;
+  }
+  worldChanged = false;
+}
+let worldChanged = false;
+function effect(kind, at, n) {
+  worldChanged = true;
+  switch (kind) {
+    case 'dig':
+      noise(.10, .16, 850);
+      sound(165, .085, 'sine', 90, .022);
+      break;
+    case 'gem': crystalChime(n, run.gems===chamber(run).need); break;
+    case 'open':
+      notice(run.cells.includes('H') ? 'Seal broken! Claim the crown.' : 'Gate open! Follow the golden light.', 4);
+      break;
+    case 'locked': notice('Still sealed. Collect ' + (chamber(run).need - run.gems) + ' more.'); sound(110, .2, 'square', 70, .035); break;
+    case 'empty': notice('Collect ' + (CHARGE - run.charge) + ' more to recharge the lantern.'); sound(150, .14, 'triangle', 105); break;
+    case 'pulse': sound(110, .75, 'sine', 990, .17); noise(.65, .11, 1400); break;
+    case 'thaw': sound(740, .45, 'triangle', 196, .09); break;
+    case 'thud': rockImpact(); break;
+    case 'tinkle': sound(965, .18, 'triangle', 740, .07); break;
+    case 'push': noise(.2, .25, 800); break;
+    case 'burst': shake = 1.9; noise(.42, .25, 1200); chord([659, 784, 987]); break;
+    case 'death': shake = 2.2; noise(.55, .28, 710); sound(360, .85, 'triangle', 42, .2); break;
+    case 'finish': chord([262, 330, 392, 523, 784]); break;
+  }
+  animate(kind, at, n);
+}
+function chord(notes) {
+  for (const [i,f] of notes.entries()) setTimeout(() => sound(f, .68, 'triangle', f, .12), i * 95);
+}
+
+// Rocks landing together share one bass hit and camera kick.
+let lastImpact=-1;
+function rockImpact() {
+  if(lastImpact===gameTime) return;
+  lastImpact=gameTime;
+  if(_muted || _audio?.state!=='running') return;
+  cave ??= caveAcoustics();
+  noise(.15,.23,1050);
+  noise(.42,.28,310);
+  const t=_audio.currentTime;
+  // The shorter overtone keeps the impact audible on small speakers.
+  for(const [ratio,peak,length] of [[1,.205,.61],[2.08,.068,.28]]) {
+    const body=_audio.createOscillator(), env=_audio.createGain();
+    body.frequency.setValueAtTime(112*ratio,t);
+    body.frequency.exponentialRampToValueAtTime(57*ratio,t+.06);
+    body.frequency.exponentialRampToValueAtTime(42*ratio,t+length);
+    env.gain.setValueAtTime(0,t);
+    env.gain.linearRampToValueAtTime(peak,t+.004);
+    env.gain.exponentialRampToValueAtTime(.0001,t+length);
+    body.connect(env).connect(cave.input);
+    body.start(t);
+    body.stop(t+length);
+  }
+}
+
+function setText(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
+let audioChanged=true, lastResultText='';
+const heartEls = [...document.querySelectorAll('#hearts svg')];
+const meterEls = [...document.querySelectorAll('#meter i')];
+function hud() {
+  if(audioChanged) {
+    audioChanged=false;
+    const muted=saved.get('muted',false);
+    setText('soundLabel',muted?'Sound off':'Sound on');
+    for(const icon of document.querySelectorAll('.audioIcon')) icon.setAttribute('href',muted?'#silence':'#speaker');
+  }
+  const level = chamber(run), clear = run.phase === 'clear';
+  $('hud').hidden = state === 'title' || state === 'help';
+  $('between').hidden = state !== 'playing' || !(clear || run.phase === 'down');
+  if ($('hud').hidden) return;
+  setText('scoreLabel',run.combo>1 ? 'Chain ×'+run.combo : 'Score');
+  $('scoreLabel').classList.toggle('combo',run.combo>1);
+  if (!$('between').hidden) {
+    const resultText = clear ? 'Chamber clear' : 'Lantern out';
+    if (resultText !== lastResultText) {
+      lastResultText = resultText;
+      printPixel($('result'), resultText, light?tone(gold,.32,1.5):gold,3,1);
+    }
+    setText('reason', clear ? level.name + '  ·  +' + formatScore(run.bonus) + ' bonus' : run.reason);
+    setText('next', clear ? 'Next  ·  ' + chambers[run.level + 1].name : 'Retry  ·  ' + run.lives + (run.lives === 1 ? ' life left' : ' lives left'));
+  }
+  setText('stage', level.name);
+  setText('depth', 'Chamber ' + pad(run.level+1) + ' / ' + pad(chambers.length));
+  for (let i = 0; i < heartEls.length; i++) heartEls[i].classList.toggle('spent', i >= run.lives);
+  for (let i = 0; i < meterEls.length; i++) meterEls[i].classList.toggle('full', i < (run.pulse || run.charge));
+  setText('gems', pad(run.gems) + ' / ' + pad(level.need));
+  $('gems').classList.toggle('ready', unlocked(run));
+  setText('clock', timeText(Math.ceil(run.clock)));
+  $('clock').classList.toggle('urgent', run.clock <= 15);
+  setText('lives', String(run.lives));
+  setText('charge', run.pulse > 0 ? 'Frozen ' + run.pulse.toFixed(1) : run.charge === CHARGE ? 'Pulse ready' : 'Pulse ' + run.charge + '/' + CHARGE);
+  $('power').classList.toggle('ready', run.pulse > 0 || run.charge === CHARGE);
+  setText('hint', run.phase==='live' && holdRetry > 0.15 ? 'Hold R to give up a life  ' + Math.floor(holdRetry * 100) + '%' :
+    messageTime ? message : unlocked(run) ? (run.cells.includes('H') ? 'Claim the crown!' : 'Find the open gate!') : level.hint);
+}
+
+const TILE = 20, W = WIDTH*TILE, H = HEIGHT*TILE;
+const cx = i => xOf(i)*TILE + 10, cy = i => yOf(i)*TILE + 10;
+const P = PALETTE;
+function layer(width, height, z) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({map: texture, transparent: true, depthWrite: false}));
+  plane.position.z = plane.renderOrder = z;
+  scene.add(plane);
+  return {ctx, plane, texture};
+}
+function box(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+// Shared pixel-art tools. Work in sRGB so the stepped ramps look the same in
+// the canvas textures, the faceted gems and the HTML instruments.
+const light = P.mode === 'light';
+const white = '#ffffff', black = '#000000';
+function mix(a,b,t=.5) {
+  const x = parseInt(a.slice(1),16), y = parseInt(b.slice(1),16);
+  return '#' + [16,8,0].map(k => Math.round(((x>>k)&255)*(1-t) + ((y>>k)&255)*t).toString(16).padStart(2,'0')).join('');
+}
+function tone(color,luminance,saturation=1) {
+  const c = new THREE.Color(color);
+  const hsl = c.getHSL({},THREE.SRGBColorSpace);
+  c.setHSL(hsl.h, Math.min(1,hsl.s*saturation), luminance, THREE.SRGBColorSpace);
+  return '#'+c.getHexString();
+}
+const deep = mix(P.blue, P.magenta, .27), ink = tone(deep,.064,1.05), night = tone(deep,.112,.8);
+const sky = mix(P.cyan,P.blue,.46), teal = mix(P.cyan,P.green,.14);
+const jade = tone(teal,.52,1.85), ice = mix(jade,white,.66), sea = tone(teal,.29,1.8);
+const gold = tone(mix(P.yellow,P.orange,.34),.62,1.75), cream = mix(gold,white,.76);
+const ember = tone(mix(P.orange,P.red,.14),.54,1.65), ruby = tone(P.red,.55,1.55);
+const violet = tone(P.magenta,.61,1.55), slate = mix(P.muted,deep,.6);
+const moss = mix(P.green,P.cyan,.4), leaf = tone(moss,.45,1.6);
+const paper = light ? tone(deep,.146,.65) : mix(P.foreground,white,.78);
+const panel = light ? mix(P.background,white,.35) : mix(ink,P.background,.32);
+for (const [k,v] of Object.entries({ink,night,sky,jade,ice,sea,gold,cream,ember,ruby,slate,paper,panel,
+  line: mix(panel,paper,.28), soft:mix(panel,paper,.7), key: light ? tone(teal,.27,1.4) : jade,
+  brass: light ? tone(gold,.32,1.5) : gold, warn: light ? tone(ruby,.4,1.2) : mix(ruby,white,.25)}))
+  document.documentElement.style.setProperty('--'+k, v);
+
+const round = Math.round, floor = Math.floor, sin = Math.sin, cos = Math.cos, TAU = Math.PI*2;
+const rand = (lo,hi) => lo + floor(random()*(hi-lo+1));
+const choose = arr => arr[floor(random()*arr.length)];
+function surface(w,h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  return g;
+}
+function line(g, x,y, X,Y, c, size=1) {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y))));
+  g.fillStyle = c;
+  for (let n=0; n<=steps; n++) g.fillRect(round(x+(X-x)*n/steps),round(y+(Y-y)*n/steps),size,size);
+}
+// Scanline fill, with crisp edges even at the lowest resolution.
+function poly(g,c,...points) {
+  let lo=Infinity,hi=-Infinity;
+  for (let i=1;i<points.length;i+=2) { lo=Math.min(lo,points[i]); hi=Math.max(hi,points[i]); }
+  g.fillStyle=c;
+  for(let y=Math.ceil(lo); y<hi; y++) {
+    const edges=[];
+    for (let i=0,j=points.length-2;i<points.length;j=i,i+=2) {
+      const x1=points[j], y1=points[j+1], x2=points[i], y2=points[i+1];
+      if ((y1<=y && y2>y) || (y2<=y && y1>y)) edges.push(round(x1+(x2-x1)*(y-y1)/(y2-y1)));
+    }
+    edges.sort((a,b)=>a-b);
+    for(let i=0;i<edges.length;i+=2) g.fillRect(edges[i],y,edges[i+1]-edges[i],1);
+  }
+}
+function oval(g,x,y,w,h,c) {
+  for (let i=-h;i<=h;i++) {
+    const r=round(w*Math.sqrt(1-i*i/((h+.4)**2)));
+    box(g,x-r,y+i,2*r+1,1,c);
+  }
+}
+const glowCache = new Map();
+function glowSprite(color) {
+  let c = glowCache.get(color);
+  if (!c) {
+    const s = surface(64, 64);
+    const grad = s.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, color);
+    grad.addColorStop(.4, color + '68');
+    grad.addColorStop(1, color + '00');
+    s.fillStyle = grad;
+    s.fillRect(0, 0, 64, 64);
+    c = s.canvas;
+    glowCache.set(color, c);
+  }
+  return c;
+}
+function glow(g,x,y,r,color,strength=.5) {
+  if (r <= 0 || strength <= 0) return;
+  const a=g.globalAlpha;
+  g.globalAlpha*=strength;
+  g.drawImage(glowSprite(color),round(x-r),round(y-r),round(2*r),round(2*r));
+  g.globalAlpha=a;
+}
+function spark(g,x,y,r,c) {
+  box(g,x-r,y,2*r+1,1,c); box(g,x,y-r,1,2*r+1,c);
+  if(r>2) box(g,x-1,y-1,3,3,c);
+  box(g,x,y,1,1,white);
+}
+function ramp(g,y1,y2,...colors) {
+  const grad = g.createLinearGradient(0,y1,0,y2);
+  colors.forEach((c,i) => grad.addColorStop(i/(colors.length-1),c));
+  return grad;
+}
+function sprite(g,x,y,rows,colors) {
+  for (let i=0;i<rows.length;i++) for (let j=0;j<rows[i].length;j++) {
+    const color = colors[rows[i][j]];
+    if (color) box(g,x+j,y+i,1,1,color);
+  }
+}
+
+// Chibi lamp keeper. The same articulated puppet stands on the cliff and works in the mine.
+const helmet = [
+  '     kkkkkkkk     ',
+  '   kkoohhhhggkk   ',
+  '  kogghhhggggogk  ',
+  ' koghgggggggogok  ',
+  ' koggggggggggook  ',
+  'kroggggggggggggok ',
+  'krooooooooooooook ',
+  'krrrrrrrrrrrrrrrk ',
+  'kgggggggggggggggk ',
+  'krooooooooooooogkk',
+  ' kkkkkkkkkkkkkkkk ',
+  '  kbkkkkkkkkkkk   ',
+  '  kbkkkkkkkkkkk   ',
+  '  krbkkkkkkkkkk   ',
+  '   kbkkkkkkkkk    ',
+  '    kkkkkkkkkk    ',
+];
+const lens=['  kkk  ',' ksssk ','kswwhsk','khwwwhk','kswwhsk',' ksssk ','  kkk  '];
+const lampMounts=[{x:2,y:-12},{x:5,y:-8},{x:7,y:-5}];
+const glove=['     kkk ','    kghhk','kkkksgggk','bssskggok','bccckggok','kbbbkrrrk',' kkkkkkk '];
+const sweatDrop=['  k  ',' kik ',' kdk ','kiwdk','kiddk',' kck ','  k  '];
+const gear = [
+  '    kkkkkkkkkk    ',
+  '   kbbbbbbsssbk   ',
+  '  kbbscbcggsbk    ',
+  ' kggkrbbbbboobk   ',
+  ' kohksoocccooskk  ',
+  ' krrksbsgoosgggk  ',
+  ' kbbkggggggsoggk  ',
+  '  kkkroorbbrork   ',
+  '     kkkkkkkkk    ',
+];
+const minerColors = {
+  k:ink,b:tone(deep,.2,.6),s:tone(slate,.52,.7),o:tone(gold,.47,1.5),g:gold,h:cream,
+  r:tone(ember,.28,1.15),w:white,c:tone(sky,.42,1.3),i:ice,d:tone(sky,.61,2)
+};
+const minerBoot = tone(ember,.32,1.15);
+function bakeSprite(rows, colors) {
+  const s = surface(rows[0].length, rows.length);
+  sprite(s, 0, 0, rows, colors);
+  return s.canvas;
+}
+const helmetImg = bakeSprite(helmet, minerColors);
+const gearImg = bakeSprite(gear, minerColors);
+const lensImg = bakeSprite(lens, minerColors);
+const gloveImg = bakeSprite(glove, minerColors);
+const sweatImg = bakeSprite(sweatDrop, minerColors);
+// Shrink the finished sprite with nearest-neighbor sampling so both eyes stay crisp.
+const minerFrame=surface(34,34);
+function minerBob(t,walk) {
+  return walk ? -round(Math.abs(sin(walk))*1.4) : (sin(t*3)>.56?-1:0);
+}
+function miner(g,x,y,t,{facing=1,walk=0,scale=1,swing=0,lookY=0,pushing=false,bob=minerBob(t,walk)}={}) {
+  g.save();
+  g.translate(round(x),round(y)); g.scale(facing*scale,scale);
+  const stride=pushing?1:round(sin(walk)*2);
+  for(const s of [-1,1]) {
+    const u=s*3+s*stride-2, v=7-(s*stride<0?1:0);
+    box(g,u,v,5,4,ink); box(g,u+1,v,3,2,minerBoot); box(g,u+1,v+2,4,1,minerColors.b);
+  }
+  g.translate(pushing?2:0,bob);
+  if(!pushing) {
+    // The tool pivots at the glove.
+    g.save();
+    g.translate(5,5); g.rotate(.22+swing);
+    line(g,-1,3,2,-6,ink,2); line(g,-1,3,2,-6,minerBoot);
+    line(g,0,-6,4,-7,ink,2); line(g,4,-7,7,-4,ink,2);
+    line(g,0,-6,4,-7,minerColors.s); line(g,4,-7,7,-4,ice);
+    g.restore();
+  }
+  g.drawImage(gearImg,-9,0);
+  if(pushing) g.drawImage(gloveImg,4,0);
+  g.drawImage(helmetImg,-9,-14);
+  if(!pushing && t%4.5<=4.34) {
+    for(const eye of [0,4]) box(g,eye,-2+lookY,1,3,ice);
+  }
+  const lamp=lampMounts[lookY+1];
+  g.drawImage(lensImg,lamp.x-3,lamp.y-3);
+  glow(g,lamp.x,lamp.y,6,gold,.42);
+  box(g,lamp.x-1,lamp.y-1,3,3,white);
+  g.restore();
+}
+
+// Draw the expression at the mine's native resolution so the pinched eyes survive scaling.
+function strain(g,x,y,facing,elapsed) {
+  g.save();
+  g.translate(x,y); g.scale(facing,1);
+  for(const s of [-1,1]) {
+    box(g,2+s*2,-1,1,1,ice);
+    box(g,2+s,0,1,1,white);
+    box(g,2+s*2,1,1,1,ice);
+  }
+  const p=noMotion ? .3 : (elapsed%.46)/.46;
+  const u=-6-round(4*p), v=-3-round(5*sin(Math.PI*p))+round(7*p*p);
+  if(p<.81) g.drawImage(sweatImg,u-2,v-3);
+  g.restore();
+}
+
+// Hand-cut capitals. Paint the silhouette first, then sample its edges to
+// chisel the light rim, chipped faces and several steps of brass relief.
+function wordmark() {
+  const logo=$('wordmark'), w=logo.width, h=logo.height, g=logo.getContext('2d');
+  const mask=surface(w,h);
+  const stroke=(...p)=>poly(mask,white,...p.map(x=>2*x));
+  const erase=(...p)=>{
+    mask.globalCompositeOperation='destination-out'; stroke(...p);
+    mask.globalCompositeOperation='source-over';
+  };
+  const counters=[];
+  const shapes={
+    O(){
+      stroke(0,4,4,0,15,0,19,4,19,20,15,24,4,24,0,20);
+      erase(6,6,8,4,11,4,13,6,13,18,11,20,8,20,6,18);
+    },
+    M(){ stroke(0,0,7,0,11,9,15,0,22,0,21,3,21,21,22,24,14,24,15,21,15,11,11,19,7,11,7,21,8,24,0,24,1,21,1,3); },
+    A(){
+      stroke(0,24,1,21,6,0,16,0,21,21,22,24,14,24,14,21,13.4,18,8.6,18,8,21,8,24);
+      erase(9,13,11,4,13,13);
+    },
+    R(){
+      stroke(0,0,15,0,19,4,19,12,16,15,20,24,13,24,10,16,7,16,7,21,8,24,0,24,1,21,1,3);
+      erase(7,4,11,4,13,6,13,10,11,12,7,12);
+    },
+    C(){stroke(0,4,4,0,16,0,19,3,19,8,13,9,13,6,11,4,8,4,6,6,6,18,8,20,11,20,13,18,13,15,19,16,19,21,16,24,4,24,0,20);},
+    H(){stroke(0,0,8,0,7,3,7,9,13,9,13,3,12,0,20,0,19,3,19,21,20,24,12,24,13,21,13,14,7,14,7,21,8,24,0,24,1,21,1,3);},
+    N(){stroke(0,0,7,0,14,13,14,3,13,0,21,0,20,3,20,24,14,24,7,11,7,21,8,24,0,24,1,21,1,3);},
+  };
+  let x=6;
+  [...'OMARCHON'].forEach((ch,i)=>{
+    const y=4+round((i-3.5)**2*.54);
+    mask.save(); mask.translate(x,y);
+    shapes[ch]();
+    if(ch==='O') counters.push([x+19,y+23]);
+    if(i===2 || i===5 || i===1) erase(1,9,4,10,1,11);
+    if(i===0 || i===3 || i===6) erase(5,0,6,2,7,0);
+    mask.restore();
+    x+=([19,22,22,20,19,20,19,21][i]*2)+4;
+  });
+  const a=mask.getImageData(0,0,w,h).data;
+  const inside=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&a[4*(y*w+x)+3]!==0;
+  const bronze=tone(mix(ember,gold),.31,1.3), rust=mix(ember,ink,.68);
+  const palette=[mix(cream,white,.84),cream,mix(cream,gold,.24),mix(gold,cream,.49),mix(gold,cream,.22),gold];
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+    if(!inside(x,y)) continue;
+    box(g,x-3,y-3,7,15,ink);
+  }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(inside(x,y)) {
+    box(g,x,y+6,1,1,rust);
+    box(g,x,y+4,1,1,inside(x-2,y)?bronze:tone(gold,.42,1.4));
+  }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(inside(x,y)) {
+    const n=round(y - (absCurve(x,w)*6));
+    let c=palette[Math.min(5,Math.max(0,floor((n-1)/8)))];
+    if(!inside(x,y-2)) c=white;
+    else if(!inside(x,y+2)) c=mix(gold,ember,.62);
+    else if(!inside(x-2,y)) c=cream;
+    else if(!inside(x+2,y)) c=mix(gold,ember,.3);
+    else if(random()<.025) c=mix(c,gold,.5);
+    box(g,x,y,1,1,c);
+  }
+  for(const [x,y] of counters) {
+    poly(g,jade,x,y-8,x+4,y,x,y+8,x-4,y);
+    poly(g,ice,x,y-8,x,y+1,x-4,y);
+    poly(g,sea,x,y+8,x,y,x+4,y);
+  }
+  for(const [u,v] of [[15,13],[104,42],[157,7],[233,29],[314,14]]) {
+    let x=u;
+    for(let i=0;i<8;i++) {
+      if(inside(x,v+i)) box(g,x,v+i,1,1,bronze+'98');
+      x+=i<4?1:-1;
+    }
+  }
+  for(const [x,y] of [[32,12],[142,5],[272,9]]) {
+    glow(g,x,y,10,cream,.58); spark(g,x,y,4,white);
+  }
+}
+function absCurve(x,w) { return ((x-w/2)/(w/2))**2; }
+
+// Five-by-seven display alphabet for the instruments and the menu.
+const face = {
+  A:[14,17,17,31,17,17,17], B:[30,17,17,30,17,17,30], C:[15,16,16,16,16,16,15],
+  D:[30,17,17,17,17,17,30], E:[31,16,16,30,16,16,31], F:[31,16,16,30,16,16,16],
+  G:[15,16,16,23,17,17,15], H:[17,17,17,31,17,17,17], I:[31,4,4,4,4,4,31],
+  J:[7,2,2,2,2,18,12], K:[17,18,20,24,20,18,17], L:[16,16,16,16,16,16,31],
+  M:[17,27,21,21,17,17,17], N:[17,25,25,21,19,19,17], O:[14,17,17,17,17,17,14],
+  P:[30,17,17,30,16,16,16], Q:[14,17,17,17,21,18,13], R:[30,17,17,30,20,18,17],
+  S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4], U:[17,17,17,17,17,17,14],
+  V:[17,17,17,17,17,10,4], W:[17,17,17,21,21,21,10], X:[17,17,10,4,10,17,17],
+  Y:[17,17,10,4,4,4,4], Z:[31,1,2,4,8,16,31], 0:[14,17,19,21,25,17,14],
+  1:[4,12,4,4,4,4,14], 2:[14,17,1,2,4,8,31], 3:[30,1,1,14,1,1,30],
+  4:[2,6,10,18,31,2,2], 5:[31,16,16,30,1,1,30], 6:[14,16,16,30,17,17,14],
+  7:[31,1,2,4,8,8,8], 8:[14,17,17,14,17,17,14], 9:[14,17,17,15,1,1,14],
+  '!':[4,4,4,4,4,0,4], '.':[0,0,0,0,0,0,4], '+':[0,4,4,31,4,4,0],
+  '-':[0,0,0,14,0,0,0], '/':[1,1,2,4,8,16,16], ':':[0,4,4,0,4,4,0],
+};
+function lettering(g,text,x,y,color,gap=2,bold=0) {
+  for(const c of text.toUpperCase()) {
+    face[c]?.forEach((bits,j)=>{
+      for(let i=0;i<5;i++) if(bits&(16>>i)) box(g,x+i,y+j,1+bold,1,color);
+    });
+    x+=5+gap;
+  }
+}
+function printPixel(el,text,color=cream,gap=2,bold=0) {
+  if(el.dataset.printed===text && el.firstElementChild) return;
+  const g=surface(text.length*(5+gap)-gap+bold,7);
+  lettering(g,text,0,0,color,gap,bold);
+  el.replaceChildren(g.canvas);
+  el.setAttribute('aria-label',text);
+  el.dataset.printed=text;
+}
+
+// The flooded sanctuary. Independent depth planes let the foreground drift
+// against the distant aqueduct, while the pool mirrors the moving water.
+const VIEW = 336;
+let vista, sprayLayer, ledge, front, span, center, leftBank, rightBank;
+const falls=[], lanterns=[], motes=[];
+function crystal(g,x,y,h,lean,c) {
+  const w=Math.max(2,round(h*.18)), u=x+lean, v=y-h;
+  const dark=tone(c,.19,1.3), main=tone(c,.43,1.7), rim=tone(c,.71,2), side=tone(c,.32,1.6);
+  const a=u-w-round(lean*.24), b=a+2*w, j=v+round(h*.27), k=round((u+b)/2);
+  poly(g,dark,x-w,y,a-1,j,u,v-1,b+2,j,x+w,y);
+  poly(g,side,x-w,y,a,j,u,v,b,j,x+w,y);
+  poly(g,main,x-1,y,a,j,u,v,k,j);
+  poly(g,rim,u,v,k,j,a,j);
+  poly(g,tone(c,.55,2),u,v,b,j,k,j);
+  poly(g,rim,k,j,x+1,y,x+w-2,y);
+  line(g,u,v,a,j,mix(rim,white,.6)); line(g,a,j,x-w,y,main);
+  line(g,u,v,k,j,mix(white,rim,.8));
+  line(g,k,j,x,y,rim);
+  if(h>19) {
+    line(g,a+1,j+1,a+round((x-w-a)*.32),j+round(h*.22),mix(rim,white));
+    box(g,k-1,j,2,2,white);
+  }
+  glow(g,u,v+5,h*.65,c,.16);
+}
+function cluster(g,x,y,h,c,d) {
+  glow(g,x,y-h*.51,h*1.3,c,.21);
+  crystal(g,x+d*h*.24,y,h*.66,d*h*.38,c);
+  crystal(g,x-d*h*.2,y,h*.58,-d*h*.34,mix(c,P.blue,.38));
+  crystal(g,x,y,h,round(h*.12)*d,c);
+  crystal(g,x-2,y+2,h*.46,-d*h*.29,mix(c,P.cyan,.47));
+  crystal(g,x+d*h*.18,y+4,h*.36,d*h*.21,mix(c,P.blue,.56));
+}
+function cliffFace(g,x,y,w,h,base,edge,dir=1) {
+  const stop=round(w*.32);
+  g.save();
+  g.translate(round(x),round(y)); g.scale(dir,1);
+  poly(g,base,0,stop,stop,0,w,0,w,h,0,h);
+  poly(g,mix(base,edge,.38),0,stop,stop,0,w*.58,0,w*.4,h*.28,w*.12,h*.52,0,h*.64);
+  poly(g,mix(base,edge,.19),w*.15,h*.66,w*.4,h*.42,w*.72,h*.33,w*.4,h*.93,0,h);
+  line(g,0,stop,stop,0,edge,2); line(g,0,stop,0,h*.55,edge);
+  line(g,stop,0,w,0,edge);
+  for(let n=0;n<w/3;n++) {
+    const u=rand(1,w-2), v=rand(stop,h);
+    box(g,u,v,rand(1,3),rand(1,5),mix(base,edge,random()*.43));
+  }
+  g.restore();
+}
+function waterfall(g,x,y,w,c) {
+  const bottom=241;
+  falls.push({x,y,w,bottom});
+  glow(g,x+w/2,y+12,w*2,c,.32);
+  box(g,x,y,w,bottom-y,ramp(g,y,bottom,mix(c,ice,.29),c,mix(c,ice,.51)));
+  for(let j=0;j<w;j++) {
+    const v=rand(y+10,bottom);
+    box(g,x+j,y,1,v-y,random()<.58?ice+'56':night+'22');
+    box(g,x+j,v,1,bottom-v,random()<.6?ice+'43':sea+'47');
+  }
+  box(g,x-1,y-1,w+2,2,mix(ice,c,.31));
+  box(g,x,y,1,bottom-y,ice+'a0');
+  for(let k=0;k<8;k++) oval(g,x+rand(-6,w+6),bottom-2,rand(3,10),rand(1,4),mix(ice,c,random()*.7));
+  glow(g,x+w/2,bottom,26,ice,.44);
+}
+function spire(g,x,y,w,h,c,s) {
+  const cap=mix(c,s,.39);
+  box(g,x-w,y,w*2,h,c);
+  box(g,x-w,y,2,h,cap);
+  box(g,x-w-2,y+2,w*2+4,3,c);
+  box(g,x-w-2,y+2,w*2+4,1,cap);
+  box(g,x-w-1,y-2,w*2+2,3,c);
+  box(g,x-w-1,y-3,w*2+2,1,cap);
+  for(let n=0;n<h-10;n+=rand(6,14)) {
+    box(g,x-w,y+n+4,rand(1,w*2),1,mix(c,ink,.27));
+    if(n%2===0) box(g,x-w,y+n+5,rand(2,w),1,cap);
+  }
+  if(w>5) {
+    box(g,x-2,y+7,4,h-11,mix(c,ink,.32));
+    rune(g,x,y+13,cap,c);
+  }
+}
+function landscape(g) {
+  const w=span, mid=center;
+  const az=tone(sky,light?.53:.35,1.35);
+  const lagoon=tone(teal,light?.68:.53,1.62);
+  const far=tone(sky,light?.31:.21,1.25);
+  const stone=tone(sky,light?.23:.15,1.18);
+  const ridge=tone(deep,.135,.82);
+  box(g,0,0,w,VIEW,ramp(g,0,260,night,far,az,lagoon));
+  glow(g,mid,181,155,ice,.56);
+  // Suspended rock spires fade into shafts of light behind the old city.
+  for(let k=0;k<3;k++) {
+    const base=mix(az,far,k*.3), shine=mix(base,ice,.24);
+    for(let x=-15;x<w;x+=rand(9,24)) {
+      const dh=Math.min(100,Math.abs(x-mid)*.38);
+      const y=rand(162,226)-dh+k*8, width=rand(6,24);
+      cliffFace(g,x,y,width,248-y,base,shine,x>mid?1:-1);
+      if(rand(1,3)===2) {
+        const h=rand(11,35);
+        spire(g,x,y-h,rand(2,5),h+7,base,shine);
+      }
+    }
+  }
+  // Arched aqueduct disappearing behind the distant falls.
+  for(let x=mid-265;x<mid+270;x+=31) {
+    const y=190+floor(Math.abs(x-mid)/29)*2;
+    const c=mix(far,az,.4);
+    box(g,x-4,y,8,243-y,c); box(g,x-4,y,31,5,c);
+    for(let n=0;n<6;n++) {
+      box(g,x+4,y+4+n,6-n,1,c);
+      box(g,x+21+n,y+4+n,6-n,1,c);
+    }
+    box(g,x-5,y,32,1,mix(az,ice,.34));
+    if(rand(0,1)) spire(g,x,y-rand(6,20),3,18,c,az);
+  }
+  glow(g,mid,218,162,lagoon,.46);
+  for(let i=0;i<18;i++) {
+    const x=mid+rand(-190,190);
+    const width=rand(3,26);
+    poly(g,ice+'14',x,0,x+width,0,x-80+width*2,234,x-100,234);
+  }
+  for(const d of [-1,1]) {
+    const side=mid+d*Math.min(w*.23,144);
+    for(let n=0;n<8;n++) {
+      const x=side+d*n*19, y=rand(139,192)-n*7;
+      cliffFace(g,x,y,rand(22,51),252-y,far,mix(az,ice,.2),d);
+      if (n%3===0) spire(g,x+d*16,y-18,5,28,far,az);
+    }
+    const offset=d===-1?3:0;
+    for(let j=0;j<3;j++) {
+      const x=mid+d*(81+j*18),y=178+offset-j*11;
+      cliffFace(g,x,y,34,245-y,stone,az,d);
+      spire(g,x+d*10,y-rand(9,27),4,31,stone,az);
+    }
+    const x=mid+d*105;
+    waterfall(g,x-(d===1?10:4),170+offset,14,mix(az,jade,.44));
+    waterfall(g,x+(d===1?8:-10),170+offset,4,mix(az,jade,.37));
+    for(let i=0;i<3;i++) {
+      const u=mid+d*(52+i*12), v=207-rand(0,5);
+      cliffFace(g,u,v,28,245-v,stone,mix(az,ice,.21),d);
+      if (i===1) spire(g,u,v-23,5,27,stone,lagoon);
+    }
+  }
+  // Five flights of stairs, illuminated niches and ceremonial braziers.
+  for(let j=0;j<10;j++) {
+    const u=26+j*3, v=211+j*3;
+    box(g,mid-u,v,2*u,4,stone);
+    box(g,mid-u,v,2*u,1,mix(lagoon,far,j*.077));
+    for(let n=0;n<4;n++) box(g,mid+rand(-u,u-3),v+1,3,1,far);
+  }
+  for(const d of [-1,1]) {
+    for(let j=0;j<3;j++) {
+      const x=mid+d*(29+j*7),v=208+j*8;
+      spire(g,x,v-3,4,13,ridge,lagoon);
+      box(g,x-4,v-6,9,2,stone);
+      box(g,x-2,v-10,4,4,gold);
+      box(g,x,v-11,1,4,cream); glow(g,x,v-8,11,ember,.8);
+    }
+    const x=mid+d*48;
+    spire(g,x,165,7,70,stone,lagoon);
+    rune(g,x,180,jade,stone);
+    box(g,x-6,160,12,2,lagoon);
+    poly(g,stone,x-6,160,x,149,x+6,160);
+    for(let k=0;k<4;k++) tendril(g,x+rand(-6,6),163,rand(6,15),teal);
+    cliffFace(g,mid+d*53,220,53,22,ridge,lagoon,d);
+    plants(g,mid+(d>0?60:-100),220,40,teal,4);
+  }
+  box(g,mid-13,205,26,6,stone); box(g,mid-14,205,28,2,ice);
+  box(g,mid-16,210,32,2,lagoon);
+  for(const d of [-1,1]) waterfall(g,mid+(d>0?57:-64),223,7,az);
+  box(g,0,241,w,VIEW-241,ramp(g,241,VIEW,far,ridge,ink));
+  for (let j=0;j<69;j++) {
+    const y=241-j;
+    g.globalAlpha=.52-j*.006;
+    g.drawImage(g.canvas,0,y-1,w,1,rand(-3,3),241+j,w,1);
+  }
+  g.globalAlpha=1;
+  for(let i=0;i<w*.8;i++) {
+    const y=rand(241,301);
+    box(g,rand(0,w),y,rand(2,19),1,choose([ice+'42',lagoon+'73',night+'58']));
+  }
+  // Stalactites on three planes make a curved opening around the logo.
+  for(let n=0;n<3;n++) {
+    const c=[far,ridge,ink][n];
+    for(let x=0;x<w;) {
+      const size=rand(9,32);
+      const v=round((Math.abs(x-mid)/w)**2*465)+58-n*20+rand(-12,13);
+      box(g,x,0,size+1,v,c);
+      const tip=rand(7,46), center=x+rand(2,size-1);
+      poly(g,c,x,v-2,x+size+1,v-2,center+2,v+tip*.7,center,v+tip);
+      line(g,x+1,v,center,v+tip-2,mix(c,az,.13));
+      x+=size-1;
+    }
+  }
+  box(g,0,0,w,143,ramp(g,0,143,ink+'68',ink+'8a',ink+'00'));
+}
+function fern(g,x,y,h,c,d) {
+  const end=x+d*round(h*.58);
+  for(let i=0;i<h;i++) {
+    const sx=round(x+(end-x)*(i/h)**1.55), sy=y-i;
+    box(g,sx,sy,1,1,c);
+    if(i>2 && i%3===0) {
+      const len=round(sin(i/h*Math.PI)*h*.33);
+      line(g,sx,sy,sx+d*len,sy-2,c,2);
+      line(g,sx,sy,sx-d*len*.47,sy-4,c,2);
+    }
+  }
+}
+function lantern(g,x,y) {
+  const metal=mix(ember,ink,.65);
+  for (let j=0;j<y-8;j+=4) {
+    box(g,x-1,j,3,3,ink);
+    box(g,x,j,1,4,metal);
+  }
+  box(g,x-2,y-9,5,4,ink); box(g,x-1,y-8,3,3,gold);
+  box(g,x-6,y-6,13,14,ink);
+  box(g,x-5,y-7,11,16,metal);
+  box(g,x-7,y-6,15,2,ink); box(g,x-7,y+6,15,2,ink);
+  box(g,x-4,y-4,9,10,ember); box(g,x-3,y-3,7,8,gold);
+  box(g,x-1,y-3,3,8,cream);
+  box(g,x-7,y-5,15,1,mix(ember,ink));
+  box(g,x-6,y+6,13,1,ember);
+  glow(g,x,y,55,ember,.38); glow(g,x,y,24,gold,.42);
+  lanterns.push({x,y});
+}
+function nearCliffs(g) {
+  for(const d of [-1,1]) {
+    const left=d===-1, bank=left?leftBank:rightBank, top=left?247:258;
+    const edge=tone(teal,.29,1.3);
+    const outer=left?0:span;
+    // The broken walls recede from the two close, overhanging shelves.
+    for(let i=0;i<Math.abs(bank-outer)+20;i+=12) {
+      const y=round(239-i*.64)+rand(-20,12), x=bank+d*i;
+      cliffFace(g,x,y,33,295-y,night,edge,d);
+      if (i%24===0) {
+        spire(g,x+10*d,y-23,7,35,night,sea);
+        tendril(g,x+8*d,y-12,31,moss);
+      }
+    }
+    const ledgeWidth=Math.abs(bank-outer)+7;
+    box(g,left?0:bank,top+7,ledgeWidth,VIEW-top,ink);
+    for(let j=0;j<ledgeWidth+40;j+=18) {
+      const y=top+rand(-2,3);
+      cliffFace(g,bank+d*j,y,rand(22,41),rand(26,79),ink,tone(deep,.32,.82),d);
+      if (j%3===0) cliffFace(g,bank+d*j,top+35,32,55,ink,night,d);
+    }
+    const start=left?0:bank;
+    for(let j=0;j<ledgeWidth;j+=4) {
+      const x=start+j, y=top+round(sin(j*.3)*1.3);
+      box(g,x,y,5,rand(4,8),tone(moss,.18,1.4));
+      box(g,x,y-1,5,rand(1,4),tone(moss,.36,1.4));
+      box(g,x,y-2,5,1,leaf);
+      if(rand(1,5)===3) tendril(g,x,y+3,rand(5,25),moss);
+      if(rand(0,2)) plants(g,x,y-1,4,moss,rand(2,7));
+    }
+    // Warm lamps, mineral clusters, fungi and fern fronds frame the cool water.
+    const u=bank+d*(left?93:37);
+    cluster(g,u,top-3,left?42:66,jade,-d);
+    cluster(g,u+d*47,top,left?24:37,tone(sky,.56,1.45),d);
+    for(let j=0;j<22;j++) {
+      const x=bank+d*rand(left?57:8,ledgeWidth), h=rand(7,29);
+      fern(g,x,top+1,h,choose([edge,leaf,tone(moss,.19,1.5)]),rand(0,1)?d:-d);
+    }
+    for(let n=0;n<8;n++) {
+      const x=bank+d*rand(6,ledgeWidth), y=top-rand(3,10), l=rand(2,4);
+      box(g,x,y,2,top-y,mix(cream,ember,.65));
+      oval(g,x,y,l,2,ruby); box(g,x-l,y,l*2,1,ember);
+      box(g,x-1,y-2,2,1,cream); glow(g,x,y,9,ember,.22);
+    }
+    for(let i=0;i<ledgeWidth+50;i+=9) {
+      const x=outer-d*i;
+      const len=round(Math.max(8,170-i*1.17));
+      tendril(g,x,0,len+rand(-2,36),moss);
+      if(rand(0,2)===1) tendril(g,x+3,0,len+rand(8,49),teal);
+      if(i<45) cliffFace(g,x,len-85,22,93,ink,night,d);
+    }
+    const lampX=round(outer-d*Math.min(79,ledgeWidth*.51));
+    lantern(g,lampX,left?137:118);
+    for(let j=0;j<ledgeWidth+80;j+=9) {
+      const x=outer-d*j,y=round(299+j*.16)+rand(-9,17);
+      cliffFace(g,x,y,20,45,ink,night,d);
+      fern(g,x,y,rand(7,27),choose([ink,tone(deep,.1,.76)]),-d);
+    }
+  }
+  box(g,0,263,span,73,ramp(g,263,332,ink+'00',ink+'8c',ink+'fa'));
+}
+function makeLandscape() {
+  const next=round(Math.max(345,Math.min(1260,VIEW*innerWidth/innerHeight)));
+  if(next===span) return;
+  if(vista) for(const part of [vista,sprayLayer,ledge,front]) {
+    scene.remove(part.plane);
+    part.texture.dispose();
+    part.plane.material.dispose();
+    part.plane.geometry.dispose();
+  }
+  span=next;
+  center=round(span/2);
+  leftBank=center-Math.min(134,round(span*.216));
+  rightBank=center+Math.min(129,round(span*.212));
+  vista=layer(span,VIEW,-10); sprayLayer=layer(span,VIEW,-9);
+  ledge=layer(span,VIEW,-8); front=layer(span,VIEW,-6);
+  vista.plane.material.color.setScalar(.81);
+  ledge.plane.material.color.setScalar(.9);
+  falls.length=lanterns.length=motes.length=0;
+  landscape(vista.ctx);
+  nearCliffs(ledge.ctx);
+  for(let i=0;i<128;i++) motes.push({x:random()*span,y:rand(20,314),phase:random()*TAU,speed:rand(2,9)});
+}
+function paintVista(t,title) {
+  const g=sprayLayer.ctx;
+  g.clearRect(0,0,span,VIEW);
+  for(const {x,y,w,bottom} of falls) {
+    for(let i=0;i<w+3;i++) {
+      const j=(i*17+t*43*(i%3+1))%(bottom-y);
+      box(g,x+i*7%w,y+j,1,Math.min(3+i%9,bottom-y-j),ice+'93');
+      const u=x+(i*7%w)+sin(t*3+i*8)*5;
+      box(g,u,bottom-1-Math.abs(sin(t*4+i*6.8))*6,1,2,ice);
+    }
+  }
+  for(let j=0;j<52;j++) {
+    const x=center+sin(j*3.86)*143+10*cos(t+7*j), y=243+j*31%49;
+    box(g,x,y,7+sin(t*2+j*4)*6,1,j%2?ice+'65':jade+'87');
+  }
+  const f=front.ctx;
+  f.clearRect(0,0,span,VIEW);
+  if(title) {
+    const y=179+sin(t*1.65)*3;
+    glow(g,center,y,59,jade,.72); glow(g,center,y,24,ice,.87);
+    oval(g,center,204,9,1,ice);
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12+t*.28;
+      const x=center+cos(a)*25,v=y+sin(a)*21;
+      if(i%3===0) spark(g,x,v,2,cream);
+      else box(g,x,v,1,1,ice);
+    }
+    const x=leftBank-30, lampY=208+2*minerBob(t,0);
+    miner(f,x,223,t,{scale:2});
+    const beam= f.createLinearGradient(x+5,0,x+85,0);
+    beam.addColorStop(0,cream+'60'); beam.addColorStop(1,gold+'00');
+    poly(f,beam,x+13,lampY-2,x+95,181,x+95,228,x+13,lampY+2);
+    glow(f,x+11,lampY,16,cream,.5);
+    transform.position.set(center-span/2,VIEW/2-y,6);
+    transform.rotation.y=t*.83;
+    transform.scale.setScalar(2.2); transform.updateMatrix();
+    gems.setMatrixAt(0,transform.matrix); gems.count=1;
+    gems.instanceMatrix.needsUpdate=true;
+    transform.scale.setScalar(1);
+  }
+  for(const l of lanterns) glow(f,l.x,l.y,21+2*sin(t*7),gold,.36+.06*sin(t*13));
+  for (const p of motes) {
+    const x=p.x+sin(t*.72+p.phase)*8, y=313-((p.y+t*p.speed)%308);
+    const a=sin(p.phase+t*1.6);
+    if(a<-.4) continue;
+    const c=p.speed>6?gold:ice;
+    f.globalAlpha=.4+a*.45;
+    box(f,x,y,p.speed>7?2:1,1,c);
+    if(p.speed>6) glow(f,x,y,5,c,.55);
+  }
+  f.globalAlpha=1;
+  sprayLayer.texture.needsUpdate=front.texture.needsUpdate=true;
+}
+
+// Each stratum has its own rock, soil and growth. Draw the strata once, then
+// cut the live tunnels out of that painting whenever a dig changes the map.
+const strata = [
+  [mix(P.orange,P.magenta,.28), slate, moss],
+  [mix(P.orange,P.yellow,.22), mix(P.red,deep,.42), gold],
+  [mix(P.magenta,slate,.55), sky, P.cyan],
+  [mix(P.magenta,P.red,.25), deep, P.magenta],
+  [mix(P.yellow,P.green,.32), mix(teal,slate,.42), leaf],
+  [mix(P.cyan,deep,.48), mix(P.blue,slate,.45), ice],
+  [mix(P.red,P.orange,.35), mix(slate,ink,.42), ember],
+  [mix(P.blue,P.magenta,.45), mix(P.cyan,P.blue,.38), jade],
+  [mix(P.orange,deep,.46), mix(slate,P.yellow,.18), gold],
+  [mix(P.red,P.orange,.6), mix(deep,P.cyan,.42), P.yellow],
+];
+const stratum = surface(W,H);
+const caveShade=mix(ink,black,.4);
+const vignette = surface(W,H);
+{
+  vignette.save();
+  vignette.translate(W/2,H/2);
+  vignette.scale(W/2,H/2);
+  const shade=vignette.createRadialGradient(0,0,0,0,0,1.42);
+  shade.addColorStop(0,caveShade+'24');
+  shade.addColorStop(.7,caveShade+'36');
+  shade.addColorStop(1,caveShade+'50');
+  vignette.fillStyle=shade;
+  vignette.fillRect(-1,-1,2,2);
+  vignette.restore();
+}
+let dirtColor, dirty, dirtyAll=true, worldStamp=0, wall, growth, cliff;
+const dirtyTiles=new Set();
+const tileType=new Uint8Array(SIZE);
+function markDirty(at) {
+  worldStamp++;
+  if(at===undefined) { dirtyAll=true; dirty=true; return; }
+  for(const j of [at, at-1, at+1, at-WIDTH, at+WIDTH]) {
+    if(j>=0 && j<SIZE) dirtyTiles.add(j);
+  }
+  dirty=true;
+}
+function plants(g,x,y,w,c,h=6) {
+  const edge=tone(c,.56,1.3), stem=tone(c,.29,1.5);
+  for(let i=0;i<w;i+=rand(1,3)) {
+    const s=rand(1,h), u=x+i, d=rand(-2,2);
+    line(g,u,y,u+d,y-s,stem);
+    box(g,u+d,y-s,rand(1,2),1,edge);
+  }
+}
+function tendril(g,x,y,len,c) {
+  const dark=tone(c,.22,1.5),lit=tone(c,.44,1.4);
+  for(let j=0;j<len;j++) {
+    if(j%4===0) x+=rand(-1,1);
+    box(g,x,y+j,1,1,dark);
+    if (j%3 === 1) {
+      const side=rand(0,1)?1:-1;
+      box(g,x+side,y+j,1,2,lit);
+      box(g,x+2*side,y+j,1,1,j%2 ? dark : lit);
+    }
+  }
+}
+function tileHash(a, b, c = 0) {
+  let h = (Math.imul(a + 374761393, 668265263) ^ Math.imul(b + 1274126177, 2246822519) ^ Math.imul(c + 1, 3266489917)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+function rgbOf(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function stoneBlock(g, x, y, w, h, top, side, shade, exposedTop = true) {
+  const topLip = exposedTop ? top : mix(side, top, .48);
+  const leftLit = mix(side, topLip, .56);
+  const rightDim = mix(side, shade, .56);
+  const botMid = mix(side, shade, .42);
+  box(g, x + 1, y, w - 2, h, shade);
+  box(g, x, y + 1, w, h - 2, shade);
+  box(g, x + 1, y + 1, w - 2, h - 3, side);
+  // Subtle ashlar bevels and chamfered inner corners.
+  box(g, x + 2, y, w - 4, 1, topLip);
+  if (h >= 10) box(g, x + 2, y + 1, w - 4, 1, mix(side, topLip, .36));
+  box(g, x + 1, y + 1, 1, Math.max(1, h - 4), leftLit);
+  box(g, x + w - 2, y + 1, 1, Math.max(1, h - 3), rightDim);
+  box(g, x + 2, y + h - 3, w - 4, 1, botMid);
+  box(g, x + 1, y + 1, 1, 1, mix(side, topLip, .78));
+  box(g, x + w - 2, y + h - 3, 1, 1, shade);
+  // Cohesive pixel-cluster stone grain instead of isolated speckles.
+  const count = w > 12 ? 4 : 2;
+  for (let j = 0; j < count; j++) {
+    const u = rand(x + 2, Math.max(x + 2, x + w - 6));
+    const v = rand(y + 2, Math.max(y + 2, y + h - 5));
+    const len = rand(2, 4);
+    const bright = rand(0, 1) === 0;
+    box(g, u, v, len, 1, bright ? mix(side, topLip, .34) : mix(side, shade, .42));
+    if (v + 1 < y + h - 3) box(g, u, v + 1, Math.max(1, len - 1), 1, bright ? mix(side, shade, .30) : mix(side, topLip, .24));
+  }
+}
+function rune(g, x, y, c, dark) {
+  const gleam = mix(c, white, .48);
+  const cols = { k: dark, c, w: gleam };
+  // Crisp symmetric 9x11 diamond sigil with dark recessed rim.
+  for (let r = 0; r < 11; r++) {
+    const half = r <= 5 ? r : 10 - r;
+    const outer = Math.min(4, half);
+    for (let dx = -outer; dx <= outer; dx++) {
+      const dist = Math.abs(dx) + Math.abs(r - 5);
+      let ch = null;
+      if (dist === 5 || (Math.abs(dx) === 4 && Math.abs(r - 5) <= 1)) ch = 'k';
+      else if (dist === 4 || (Math.abs(dx) === 3 && r === 5)) ch = 'c';
+      else if (dist === 3) ch = 'k';
+      else if (dx === 0 && Math.abs(r - 5) <= 2) ch = Math.abs(r - 5) === 0 ? 'w' : 'c';
+      else if (Math.abs(dx) === 1 && r === 5) ch = 'c';
+      if (ch) box(g, x + dx, y - 5 + r, 1, 1, cols[ch]);
+    }
+  }
+}
+function wallTile(g, x, y, i) {
+  const edge = x === 0 || x === W - 20 || y === 0 || y === H - 20;
+  const corner = (x === 0 || x === W - 20) && (y === 0 || y === H - 20);
+  const wallAbove = y > 0 && run.cells[i - WIDTH] === '#';
+  const openBelow = y < H - 20 && run.cells[i + WIDTH] !== '#';
+  const mid = tone(wall, rand(33, 39) / 100, .72);
+  const dark = tone(wall, .17, .88), top = tone(wall, .54, .74);
+  box(g, x, y, 20, 20, ink);
+  if (corner || (edge && (xOf(i) + yOf(i)) % 7 === 0)) {
+    stoneBlock(g, x, y, 20, 20, top, mid, dark, !wallAbove);
+    box(g, x + 3, y + 3, 14, 14, dark);
+    box(g, x + 4, y + 4, 12, 12, mix(dark, mid, .28));
+    box(g, x + 4, y + 15, 12, 1, mix(mid, top, .22));
+    // Four tiny corner stone studs.
+    for (const [rx, ry] of [[2, 2], [17, 2], [2, 17], [17, 17]]) box(g, x + rx, y + ry, 1, 1, top);
+    rune(g, x + 10, y + 10, corner ? gold : tone(growth, .62, 1.35), ink);
+  } else if (edge || i % 3) {
+    stoneBlock(g, x, y, 20, 20, top, mid, dark, !wallAbove);
+    if (rand(0, 2) === 0) {
+      let u = rand(x + 5, x + 14);
+      const len = rand(6, 13), startY = rand(1, 5);
+      for (let j = 0; j < len && y + startY + j < y + 18; j++) {
+        if (j % 2 === 0) u = Math.max(x + 3, Math.min(x + 16, u + rand(-1, 1)));
+        box(g, u, y + startY + j, 1, 1, dark);
+        box(g, u + 1, y + startY + j, 1, 1, mix(mid, top, .55));
+      }
+    }
+  } else {
+    const split = [8, 10, 12][i % 3];
+    stoneBlock(g, x, y, 20, 10, top, mid, dark, !wallAbove);
+    stoneBlock(g, x, y + 10, split, 10, top, mid, dark, false);
+    stoneBlock(g, x + split, y + 10, 20 - split, 10, top, mid, dark, false);
+  }
+  // Only grow moss/lichen on exposed upper ledges or subtly along outer rim walls,
+  // never sandwiched inside the joint between two vertically stacked stone blocks.
+  const canGrowTop = !corner && (!wallAbove || y === 0);
+  if (canGrowTop && rand(0, y === 0 ? 2 : 3) !== 0) {
+    const h = tone(growth, .40, 1.38);
+    const nPatches = y === 0 ? rand(1, 3) : rand(2, 5);
+    for (let n = 0; n < nPatches; n++) {
+      const u = x + rand(1, 14), pw = rand(3, 5);
+      box(g, u, y, pw, rand(2, 4), tone(growth, .22, 1.35));
+      box(g, u, y, Math.max(2, pw - 1), rand(1, 2), h);
+      box(g, u + 1, y, 2, 1, tone(growth, .62, 1.4));
+    }
+    if (!wallAbove && i % 4 === 0) tendril(g, x + rand(4, 15), y + 1, rand(4, 10), growth);
+  }
+  // Subtle damp drip/lichen under exposed overhangs.
+  if (!corner && openBelow && rand(0, 4) === 0) {
+    const u = x + rand(4, 15);
+    box(g, u, y + 19, 2, 1, tone(growth, .28, 1.25));
+  }
+}
+function paintStratum() {
+  const g = stratum;
+  const lv = run.level;
+  [dirtColor, wall, growth] = strata[lv];
+  const base = tone(dirtColor, light ? .325 : .272, .80);
+  const pale = mix(base, gold, .34);
+  cliff = mix(ink, base, .40);
+  // Continuous undulating geological strata with crisp 4x4 ordered pixel dithering
+  // so soil reads as natural layered mountain rock with zero 20x20 tile seams.
+  const bands = [
+    mix(base, cliff, .36),
+    mix(base, cliff, .16),
+    base,
+    mix(base, pale, .16),
+  ].map(rgbOf);
+  const img = g.createImageData(W, H), data = img.data;
+  for (let y = 0; y < H; y++) {
+    const by = (y & 3) << 2;
+    for (let x = 0; x < W; x++) {
+      const wave = y * .092 + sin(x * .023 + lv * 1.9) * 1.2 + cos(x * .058 - y * .018 + lv * .7) * .45;
+      const v = (sin(wave) * .5 + .5) * .72 + (sin(wave * 2.15 + x * .014) * .5 + .5) * .28;
+      const scaled = v * 3;
+      const lo = Math.min(2, scaled | 0);
+      const frac = scaled - lo;
+      // Keep dither transitions crisp and localized near band borders.
+      const edge = Math.max(0, Math.min(1, (frac - .22) / .56));
+      const rgb = bands[edge > bayer4[by | (x & 3)] / 16 ? lo + 1 : lo];
+      const idx = (y * W + x) << 2;
+      data[idx] = rgb[0]; data[idx + 1] = rgb[1]; data[idx + 2] = rgb[2]; data[idx + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  // Continuous shale ledges, rounded embedded pebbles and wandering earth cracks.
+  const darkSeam = mix(base, cliff, .52), warmSeam = mix(base, pale, .30);
+  for (let k = 0; k < 310; k++) {
+    const u = rand(2, W - 10), v = rand(2, H - 6), len = rand(3, 9);
+    box(g, u, v, len, 2, darkSeam);
+    box(g, u + 1, v - 1, Math.max(2, len - 2), 1, mix(base, cliff, .34));
+    box(g, u + 1, v + 2, Math.max(2, len - 1), 1, warmSeam);
+  }
+  for (let n = 0; n < 520; n++) {
+    const u = rand(1, W - 5), v = rand(1, H - 4), s = rand(1, 3);
+    box(g, u, v, s, 1, mix(base, pale, .26 + random() * .34));
+    if (s > 1) box(g, u, v + 1, s, 1, mix(base, cliff, .60));
+  }
+  for (let f = 0; f < 68; f++) {
+    let u = rand(8, W - 12), v = rand(6, H - 22);
+    const steps = rand(9, 18);
+    for (let n = 0; n < steps; n++) {
+      if (n % 2 === 0) u += rand(-1, 1);
+      box(g, u, v + n, 1, 1, mix(base, cliff, .58));
+      if (n === 5) line(g, u, v + n, u + choose([-3, 3]), v + n - 2, mix(base, cliff, .52));
+    }
+  }
+  // Subtle chamber-themed geological veins/inclusions.
+  const accent = [
+    mix(base, moss, .36),
+    mix(base, gold, .42),
+    mix(base, ice, .26),
+    mix(ink, violet, .36),
+    mix(base, leaf, .34),
+    mix(base, teal, .38),
+    mix(base, ember, .42),
+    mix(base, jade, .36),
+    mix(base, slate, .42),
+    mix(base, gold, .46),
+  ][lv % 10];
+  const accentHi = [
+    mix(base, leaf, .34),
+    mix(base, teal, .32),
+    mix(base, sky, .34),
+    mix(base, violet, .42),
+    mix(base, cream, .30),
+    mix(base, ice, .34),
+    mix(base, gold, .40),
+    mix(base, ice, .42),
+    mix(base, gold, .36),
+    mix(base, cream, .36),
+  ][lv % 10];
+  for (let m = 0; m < 44; m++) {
+    const u = rand(6, W - 12), v = rand(6, H - 12);
+    if (lv === 0 || lv === 4) {
+      // Fine subterranean roots & limestone lichen seams.
+      let rx = u;
+      for (let j = 0; j < rand(5, 11); j++) { rx += rand(-1, 1); box(g, rx, v + j, 1, 1, accent); }
+    } else if (lv === 2 || lv === 5 || lv === 6 || lv === 7 || lv === 9) {
+      // Hairline quartz, sea-salt, ember, crystal or ancient gold-dust veins.
+      const len = rand(3, 7);
+      line(g, u, v, u + len, v + rand(-2, 2), accent);
+      box(g, u + 1, v, 1, 1, accentHi);
+    } else {
+      // Copper, obsidian & forged iron ore flecks.
+      box(g, u, v, rand(2, 3), 2, accent);
+      box(g, u, v, 1, 1, accentHi);
+    }
+  }
+  for (let i = 0; i < SIZE; i++) if (run.cells[i] === '#') wallTile(g, cx(i) - 10, cy(i) - 10, i);
+  bakeBoulders();
+  markDirty();
+}
+function carveTile(g, i, rim) {
+  const solid = j => run.cells[j] === '.' || run.cells[j] === '#';
+  const x = cx(i) - 10, y = cy(i) - 10;
+  const up = solid(i - WIDTH), down = solid(i + WIDTH), left = solid(i - 1), right = solid(i + 1);
+  const h = tileHash(xOf(i), yOf(i), run.level);
+  if (solid(i)) {
+    g.drawImage(stratum.canvas, x, y, 20, 20, x, y, 20, 20);
+    if (run.cells[i] === '.') {
+      if (!up) {
+        const hiRim = mix(rim, gold, .24);
+        box(g, x, y, 20, 2, rim);
+        box(g, x, y, 20, 1, hiRim);
+        for (let j = 0; j < 5; j++) {
+          const drop = 1 + ((h >>> (j * 2)) % 3);
+          box(g, x + 4 * j, y + 1, 3, drop, rim);
+          box(g, x + 4 * j, y + 1 + drop, 3, 1, ink + '38');
+        }
+        // Subtle deterministic pebble or moss crumb along exposed soil floors.
+        if ((h & 3) === 0) {
+          const px = x + 3 + ((h >>> 12) % 13);
+          box(g, px, y, 2, 1, run.level === 0 ? tone(growth, .48, 1.35) : mix(rim, cream, .32));
+        }
+      } else if (run.cells[i - WIDTH] === '#') {
+        box(g, x, y, 20, 3, ink + '58');
+        box(g, x, y + 3, 20, 1, ink + '28');
+      }
+      if (!down) {
+        // Sculpted uneven rocky ceiling edge instead of a ruler-straight bar.
+        for (let j = 0; j < 5; j++) {
+          const thick = 2 + ((h >>> (10 + j * 2)) & 1);
+          box(g, x + 4 * j, y + 20 - thick, 4, thick, cliff);
+          box(g, x + 4 * j, y + 19 - thick, 4, 1, ink + '58');
+        }
+        box(g, x, y + 19, 20, 1, ink + '78');
+      }
+      if (!left) {
+        box(g, x, y, 1, 20, ink + '68');
+        for (let j = 0; j < 4; j++) {
+          box(g, x + 1, y + 5 * j, 1, 5, (h >>> (20 + j)) & 1 ? rim + '70' : ink + '36');
+        }
+      }
+      if (!right) {
+        box(g, x + 19, y, 1, 20, ink + '94');
+        for (let j = 0; j < 4; j++) {
+          box(g, x + 18, y + 5 * j, 1, 5, (h >>> (24 + j)) & 1 ? cliff : ink + '58');
+        }
+      }
+      // Softly chip protruding 90-degree dirt corners.
+      if (!up && !left) { g.clearRect(x, y, 1, 1); box(g, x + 1, y, 1, 1, rim); }
+      if (!up && !right) { g.clearRect(x + 19, y, 1, 1); box(g, x + 18, y, 1, 1, ink + '70'); }
+      if (!down && !left) { g.clearRect(x, y + 19, 1, 1); box(g, x + 1, y + 18, 1, 1, cliff); }
+      if (!down && !right) { g.clearRect(x + 19, y + 19, 1, 1); box(g, x + 18, y + 18, 1, 1, ink + '88'); }
+    }
+  } else {
+    // Stepped ambient occlusion cast into carved tunnels.
+    if (up) {
+      box(g, x, y, 20, 3, ink + '78');
+      box(g, x, y + 3, 20, 3, ink + '32');
+      if (run.cells[i - WIDTH] === '.' && (h & 7) < 3) {
+        const rx = x + 3 + ((h >>> 6) % 13);
+        box(g, rx, y, 2, 1, cliff);
+        box(g, rx, y + 1, 1, 1, ink + '88');
+      }
+    }
+    if (left) {
+      box(g, x, y, 2, 20, ink + '54');
+      box(g, x + 2, y, 1, 20, ink + '24');
+    }
+    if (right) box(g, x + 19, y, 1, 20, ink + '36');
+    if (down) box(g, x, y + 19, 20, 1, ink + '3e');
+    if (up && left) box(g, x + 2, y + 3, 2, 2, ink + '28');
+  }
+}
+function carve(g) {
+  const rim = mix(cliff,dirtColor,.68);
+  if (dirtyAll) {
+    g.clearRect(0,0,W,H);
+    for(let i=0;i<SIZE;i++) carveTile(g,i,rim);
+    g.drawImage(vignette.canvas,0,0);
+    dirtyAll=false;
+    dirtyTiles.clear();
+  } else {
+    for(const i of dirtyTiles) {
+      const x=cx(i)-10, y=cy(i)-10;
+      g.clearRect(x,y,20,20);
+      carveTile(g,i,rim);
+      g.drawImage(vignette.canvas,x,y,20,20,x,y,20,20);
+    }
+    dirtyTiles.clear();
+  }
+  dirty=false;
+}
+
+// Four hand-cut boulder silhouettes with top-left lighting, beveled cracks and
+// subtle chamber bounce light. Re-baked per stratum along with frosted shells.
+const rockImages = [
+  [
+    '      kkkkkkkk      ',
+    '    kkllhhhhllkk    ',
+    '   khhlllllaaaabk   ',
+    '  khlllllllaaaabbk  ',
+    ' khlllaaaaaaabbbbk  ',
+    ' khllaaaaaabbbbbcck ',
+    'klaaaaaaabbbbddbcck ',
+    'klaaaaaabbbdlbabccck',
+    'klaaabbbbbdlaaabccck',
+    'kbaaabbbbdaaaabbccdk',
+    'kbaaabbbdaaabbbbcrdk',
+    'kbbabbbdkabbbbccrrdk',
+    'kbbbbbdddbbbbcccrrdk',
+    ' kbbbcccdbbccccrrdk ',
+    ' kcbccccccccccdrrdk ',
+    '  kccccccccddddrdk  ',
+    '   kcccdddddddddk   ',
+    '    kkddddddddkk    ',
+    '      kkkkkkkk      ',
+  ],
+  [
+    '     kkkkkkkkk      ',
+    '   kkllhhhhhllkk    ',
+    '  khhllllllaaabkk   ',
+    ' khllllllaaaaabbk   ',
+    ' khlllaaagaaabbcck  ',
+    'khlldlaaaaaaabbbck  ',
+    'kllldlaaaaaabbbbcck ',
+    'klaaadaaaabbbbbbccck',
+    'klaaaadllbbbbbbbccck',
+    'kbaaaaddlaabbbbcccdk',
+    'kbaaabdkbaabbbbcccdk',
+    'kbbbddbbbabbcccdrrdk',
+    'kbbdbbbbbbbcccdrrddk',
+    ' kbccbbbbccccdrrddk ',
+    ' kcccccccccdddrrdk  ',
+    '  kccccccccddddrdk  ',
+    '   kccccdddddddkk   ',
+    '    kkddddddddkk    ',
+    '      kkkkkkkk      ',
+  ],
+  [
+    '       kkkkkkk      ',
+    '    kkkllhhhllkk    ',
+    '   khhlllllaaaabk   ',
+    '  khllllllaaaabbbk  ',
+    ' khlllaaaaaaabbbbck ',
+    'khllaaaaaaaabbbbbbck',
+    'klaaaaaalllaabbbbcck',
+    'klaablllaaabdbbbbcck',
+    'kbddddlaaaabdbbbbcck',
+    'kbbabddddbbbbbbbccdk',
+    'kbaabbbbbddbbbbbcrdk',
+    'kbbabbbbbbbdbbccrrdk',
+    'kbbbbbbbbbbdbcccrrdk',
+    ' kbbbccccbbbbcccrrk ',
+    ' kcbcccccccccdddrrk ',
+    '  kccccccccddddrdk  ',
+    '   kccccddddddddk   ',
+    '    kkddddddddkk    ',
+    '      kkkkkkkk      ',
+  ],
+  [
+    '      kkkkkkkk      ',
+    '    kkllhhhlllkk    ',
+    '   khllllllaaabkk   ',
+    '  khllllaaaaabbbk   ',
+    ' khlllaaaaaabbbbck  ',
+    'khlllaaaagaaabbbbck ',
+    'klaaaaaabbbbbbdbccck',
+    'klaaabbbbbbbbdlbccck',
+    'kbaaabbbbbbbdlaabcdk',
+    'kbaabbbddbbdaaaabcdk',
+    'kbbabbbbdldaaabbcrdk',
+    'kbbbbbbddbaabcccrrdk',
+    ' kbbbbccdbbbcccrrdk ',
+    ' kcbccccccccccdrrdk ',
+    '  kcccccccccccrrdk  ',
+    '  kccccccccddddrdk  ',
+    '   kcccdddddddddk   ',
+    '    kkddddddddkk    ',
+    '      kkkkkkkk      ',
+  ],
+];
+const rockFrosts = [
+  [
+    '      ..iiii..      ',
+    '    ..iwwwwiii..    ',
+    '   .iwwi......i.    ',
+    '  .iwi..........i.  ',
+    ' .iw..............  ',
+    ' .i.........i.....  ',
+    '.i.........ji.....  ',
+    '.i........ji.....i. ',
+    '.........ji.......i.',
+    '........ji........j.',
+    '........j........ij.',
+    '.......jj.......iij.',
+    ' .j.............ij. ',
+    '  .jj..........ijj. ',
+    '   .jj.......iiij.  ',
+    '    ..jjiiiiij..    ',
+    '                    ',
+    '                    ',
+    '                    ',
+  ],
+  [
+    '     ..iiiii..      ',
+    '   ..iwwwwwiii..    ',
+    '  .iwwi........i.   ',
+    ' .iwi............   ',
+    ' .i...............  ',
+    '.i...ji...........  ',
+    '.i...j...........i. ',
+    '.....j............i.',
+    '......ji..........j.',
+    '......j..........ij.',
+    '.....j..........iij.',
+    '....j..........ijj. ',
+    ' .j...........ijj.  ',
+    '  .jj........ijj.   ',
+    '   .jjj....iiij.    ',
+    '    ..jjiiii..      ',
+    '                    ',
+    '                    ',
+    '                    ',
+  ],
+  [
+    '       .iiiii.      ',
+    '    ..iwwwwiii..    ',
+    '   .iwwi.......i.   ',
+    '  .iwi...........   ',
+    ' .iw..............  ',
+    '.iw...............i.',
+    '.i......ii........i.',
+    '.j..iii...........j.',
+    '.....jjj.........ij.',
+    '..........j.....iij.',
+    '..........j....iij. ',
+    ' .j...........ijj.  ',
+    '  .jj........ijj.   ',
+    '   .jjj....iiij.    ',
+    '    ..jjiiii..      ',
+    '                    ',
+    '                    ',
+    '                    ',
+    '                    ',
+  ],
+  [
+    '      ..iiii..      ',
+    '    ..iwwwiii..     ',
+    '   .iwwi......i.    ',
+    '  .iwi...........   ',
+    ' .iw..............  ',
+    '.iw...............  ',
+    '.i..........i....i. ',
+    '...........ji.....i.',
+    '..........ji......j.',
+    '......ji.ji......ij.',
+    '......j..j......iij.',
+    ' .j............ijj. ',
+    '  .jj.........ijj.  ',
+    '   .jj.......ijj.   ',
+    '    .jjj...iiij.    ',
+    '     ..jiiii..      ',
+    '                    ',
+    '                    ',
+    '                    ',
+  ],
+];
+const rockSprites = rockImages.map(() => surface(20, 20));
+const rockFrozen = rockImages.map(() => surface(20, 20));
+const rockRows = rockImages.map(rows => rows.map(row => [row.indexOf('k'), row.lastIndexOf('k') + 1]));
+const rockMask = new Uint8Array(W * H);
+const boulderStyle = new Uint8Array(SIZE);
+let rocksBaked = false;
+function bakeBoulders() {
+  const dc = dirtColor ?? strata[0][0], gr = growth ?? strata[0][2];
+  const palette = {
+    k: ink,
+    h: mix(tone(slate, .84, .28), cream, .36),
+    l: mix(tone(slate, .73, .36), cream, .12),
+    a: tone(slate, .59, .40),
+    b: tone(slate, .45, .45),
+    c: tone(mix(slate, deep, .26), .32, .54),
+    d: tone(mix(slate, deep, .42), .20, .60),
+    r: mix(tone(slate, .41, .42), dc, .16),
+    g: mix(tone(slate, .72, .38), gr, .34),
+  };
+  const frostPalette = {
+    w: white,
+    i: ice,
+    j: mix(jade, sky, .45),
+  };
+  for (let v = 0; v < rockImages.length; v++) {
+    const s = rockSprites[v], f = rockFrozen[v];
+    s.clearRect(0, 0, TILE, TILE);
+    sprite(s, 0, 1, rockImages[v], palette);
+    s.globalCompositeOperation = 'source-atop';
+    box(s, 0, 0, TILE, TILE, caveShade + '12');
+    s.globalCompositeOperation = 'source-over';
+
+    f.clearRect(0, 0, TILE, TILE);
+    f.drawImage(s.canvas, 0, 0);
+    f.globalCompositeOperation = 'source-atop';
+    box(f, 0, 0, TILE, TILE, sky + '4c');
+    f.globalCompositeOperation = 'source-over';
+    sprite(f, 0, 1, rockFrosts[v], frostPalette);
+  }
+  rocksBaked = true;
+}
+function initBoulders() {
+  for (let i = 0; i < SIZE; i++) {
+    let v = (Math.imul(i + 1 + run.level * 439, 2654435761) >>> 28) & 3;
+    if (run.cells[i] === 'o') {
+      const used = new Set();
+      if (i > 0 && run.cells[i - 1] === 'o') used.add(boulderStyle[i - 1]);
+      if (i >= WIDTH && run.cells[i - WIDTH] === 'o') used.add(boulderStyle[i - WIDTH]);
+      for (let k = 0; k < 4 && used.has(v); k++) v = (v + 1) & 3;
+    }
+    boulderStyle[i] = v;
+  }
+}
+function drawBoulder(g, x, y, variant = 0, frozen = false) {
+  if (!rocksBaked) bakeBoulders();
+  const v = variant & 3;
+  g.drawImage((frozen ? rockFrozen : rockSprites)[v].canvas, x - 10, y - 10);
+  const rows = rockRows[v];
+  for (let j = 0; j < rows.length; j++) {
+    const py = y - 9 + j;
+    if (py < 0 || py >= H) continue;
+    const start = py * W + x - 10;
+    const lo = Math.max(0, x - 10 + rows[j][0]) - (x - 10);
+    const hi = Math.min(W, x - 10 + rows[j][1]) - (x - 10);
+    if (hi > lo) rockMask.fill(1, start + lo, start + hi);
+  }
+}
+
+// Cast a fan from the bulb. Each ray leaves a faint beam in the air, a bright
+// rim at the first exposed surface and a short falloff into the material.
+const lampRange=72, lampBeam=surface(lampRange+1,lampRange*2+1);
+const lightPixels=lampBeam.createImageData(lampRange+1,lampRange*2+1);
+const goldInt=parseInt(gold.slice(1),16), creamInt=parseInt(cream.slice(1),16);
+const iceInt=parseInt(ice.slice(1),16), whiteInt=parseInt(white.slice(1),16);
+// Sample the three forward edges of a square, one pixel per step on the major axis.
+const lampRays=Array.from({length:4*lampRange+1},(_,i)=>{
+  const slope=i/lampRange-2;
+  const dx=Math.min(1,2-Math.abs(slope)), dy=Math.max(-1,Math.min(1,slope));
+  const step=Math.hypot(dx,dy), aim=Math.max(0,(dx+.12*dy)/step);
+  return {dx,dy,step,power:.45*dx/step+.55*aim**5,scatter:.075*aim**3};
+});
+let lampCacheKey='', tileStamp=-1;
+function reflectLamp(g,x,y,facing,lookY,frozen,rocksActive) {
+  const ax=lookY?0:facing, ay=lookY, bx=lookY?-facing:0, by=lookY?0:1;
+  const key = rocksActive ? '' : `${x},${y},${facing},${lookY},${frozen?1:0},${worldStamp}`;
+  if (!key || key !== lampCacheKey) {
+    lampCacheKey = key;
+    if (tileStamp !== worldStamp) {
+      tileStamp = worldStamp;
+      const cells = run.cells;
+      for (let i = 0; i < SIZE; i++) {
+        const c = cells[i];
+        tileType[i] = c === '.' ? 1 : (c === '#' || c === 'E' || c === 'H') ? 2 : 0;
+      }
+    }
+    const pixels = lightPixels.data;
+    pixels.fill(0);
+    const tint = frozen ? iceInt : goldInt, hi = frozen ? whiteInt : creamInt;
+    const tR = tint >> 16, tG = (tint >> 8) & 255, tB = tint & 255;
+    const hR = hi >> 16, hG = (hi >> 8) & 255, hB = hi & 255;
+    const stride = lampRange + 1;
+    // Use the same forward and transverse axes for ray hits and drawing the beam.
+    const ox=x-(ax<0||bx<0?1:0), oy=y-(ay<0?1:0);
+    for (let r = 0; r < lampRays.length; r++) {
+      const {dx,dy,step,power,scatter} = lampRays[r];
+      let hit=0, reflect=0;
+      for (let d=1, dist=step; dist<lampRange; d++, dist+=step) {
+        const u=(dx*d+.5)|0, vy=dy*d, v=vy>=0?(vy+.5)|0:(vy-.5)|0;
+        const px=ox+ax*u+bx*v, py=oy+ay*u+by*v;
+        if(px<0 || px>=W || py<0 || py>=H) break;
+        const stone=rockMask[py*W+px];
+        const tt=stone ? 0 : tileType[((py/20)|0)*WIDTH+((px/20)|0)];
+        const solid=stone || tt;
+        const energy=power*(1-dist/lampRange);
+        if(solid && !hit) {
+          hit=d;
+          reflect=stone ? .86 : tt===1 ? .56 : .7;
+          // Scatter a little reflected light back into the open tunnel.
+          for(let b=1, bd=step; b<d && bd<10; b++, bd+=step) {
+            const k=1-bd/10, bounce=.32*reflect*k*k;
+            const bu=(dx*(d-b)+.5)|0, bvy=dy*(d-b), bv=bvy>=0?(bvy+.5)|0:(bvy-.5)|0;
+            const bi=4*((bv+lampRange)*stride+bu), ba=255*energy*(scatter+bounce);
+            if(ba>pixels[bi+3]) { pixels[bi]=tR; pixels[bi+1]=tG; pixels[bi+2]=tB; pixels[bi+3]=ba; }
+          }
+        }
+        const depth=(d-hit)*step;
+        if(hit && (!solid || depth>=9)) break;
+        const k=hit ? 1-depth/9 : 0;
+        const strength=hit ? reflect*k*k : scatter;
+        const idx=4*((v+lampRange)*stride+u), alpha=255*energy*strength;
+        if(alpha>pixels[idx+3]) {
+          if(hit && depth<1.5) { pixels[idx]=hR; pixels[idx+1]=hG; pixels[idx+2]=hB; }
+          else { pixels[idx]=tR; pixels[idx+1]=tG; pixels[idx+2]=tB; }
+          pixels[idx+3]=alpha;
+        }
+      }
+    }
+    lampBeam.putImageData(lightPixels,0,0);
+  }
+  g.save();
+  g.transform(ax,ay,bx,by,x,y);
+  g.drawImage(lampBeam.canvas,0,-lampRange);
+  g.restore();
+}
+const crownArt = [
+  '      k      ',
+  ' k   kck   k ',
+  'kck kcgck kck',
+  'kgk kgggk kgk',
+  'kggkkgggkkggk',
+  'kgggkgggkgggk',
+  'kgggggggggggk',
+  'kgrgggjgggrgk',
+  'kgeggjijggegk',
+  ' kkkkkkkkkkk ',
+];
+const crownImg = bakeSprite(crownArt, {
+  k: ink, c: cream, g: gold, e: ember, j: jade, i: ice, r: ruby,
+});
+function wisp(g, x, y, t, frozen) {
+  const c = frozen ? sky : ruby;
+  const hi = frozen ? ice : ember;
+  const hot = frozen ? white : gold;
+  const bob = frozen ? 0 : sin(t * 5 + x) * 1.3;
+  y = round(y + bob);
+  glow(g, x, y, frozen ? 18 : 21, c, frozen ? .40 : .44 + .06 * sin(t * 7 + x));
+  if (!frozen) {
+    // Sweeping cohesive flame crest (outline pass first, then layered flame tongues).
+    const lean = round(sin(t * 9 + x) * 1.4);
+    const tipY = y - 10 + round(sin(t * 13 + x) * 1.2);
+    poly(g, ink, x - 7, y - 1, x - 5, y - 7, x + lean, tipY - 1, x + 5, y - 7, x + 7, y - 1);
+    poly(g, c, x - 6, y - 1, x - 4, y - 6, x + lean, tipY, x + 4, y - 6, x + 6, y - 1);
+    poly(g, hi, x - 4, y - 2, x - 2, y - 5, x + lean, tipY + 2, x + 2, y - 5, x + 4, y - 2);
+    box(g, x + round(lean * .5) - 1, y - 6, 2, 2, hot);
+    // Flowing tapered spectral bottom wisps.
+    const sway = round(sin(t * 7.5 + x) * 1.3);
+    poly(g, ink, x - 6, y + 3, x - 4 + sway, y + 8, x - 1, y + 5, x + sway, y + 9, x + 2, y + 5, x + 4 + sway, y + 8, x + 6, y + 3);
+    poly(g, c, x - 5, y + 3, x - 4 + sway, y + 7, x - 1, y + 4, x + sway, y + 8, x + 2, y + 4, x + 4 + sway, y + 7, x + 5, y + 3);
+    // Core spectral body & dark hooded void.
+    oval(g, x, y, 7, 5, ink);
+    oval(g, x, y - 1, 6, 4, c);
+    box(g, x - 4, y - 4, 3, 1, hi);
+    oval(g, x, y + 1, 5, 3, mix(ink, c, .14));
+    // Bright blazing slanted eyes.
+    for (const d of [-1, 1]) {
+      box(g, x + d * 2, y + 1, 2, 1, hot);
+      box(g, x + d * 3, y, 2, 2, white);
+      box(g, x + d * 4, y, 1, 1, cream);
+    }
+    // Tiny rising ember mote.
+    const rise = ((t * 16 + x * 3) % 10);
+    if (rise < 8) box(g, x + lean + round(sin(t * 6 + x)), tipY - 1 - round(rise * .6), 1, 1, rise < 4 ? hot : hi);
+  } else {
+    // Pointed hexagonal ice-crystal prism encasing the chilled blue spirit.
+    poly(g, ink, x, y - 10, x + 8, y - 4, x + 8, y + 4, x, y + 9, x - 8, y + 4, x - 8, y - 4);
+    poly(g, sky, x, y - 9, x + 7, y - 3, x + 7, y + 3, x, y + 8, x - 7, y + 3, x - 7, y - 3);
+    // Crisp crystalline top-left lit ice facet & bottom-right deep crystal facet.
+    poly(g, ice, x, y - 9, x - 7, y - 3, x - 5, y + 2, x + 1, y - 4);
+    poly(g, tone(sky, .32, 1.3), x + 7, y - 3, x + 7, y + 3, x, y + 8, x + 1, y + 1);
+    line(g, x, y - 9, x - 7, y - 3, white);
+    line(g, x, y - 9, x + 5, y - 5, ice);
+    box(g, x, y - 9, 1, 2, white);
+    // Chilled wisp shadow & wide frozen eyes inside the prism.
+    oval(g, x, y, 5, 3, mix(ink, sky, .22));
+    for (const d of [-1, 1]) {
+      box(g, x + d * 2, y, 2, 2, ice);
+      box(g, x + d * 3, y, 1, 1, white);
+    }
+    // Translucent diagonal specular sheen across the crystal glass.
+    line(g, x - 4, y - 4, x - 1, y - 7, white);
+    line(g, x + 2, y + 5, x + 5, y + 2, ice);
+    const twinkle = sin(t * 7 + x) > .2 ? 2 : 1;
+    spark(g, x + 5, y - 6, twinkle, white);
+    if (sin(t * 5 + x * 2) > .3) spark(g, x - 5, y + 4, 1, ice);
+  }
+}
+function doorway(g, x, y, t, open, relic) {
+  const c = open ? cream : gold;
+  const trim = open ? gold : tone(gold, .48, 1.4);
+  const darkMetal = tone(gold, .25, 1.15);
+  glow(g, x, y, open ? 36 : 22, gold, open ? .58 : .26);
+  // Sculpted outer stone-and-gold shrine arch.
+  box(g, x - 10, y - 8, 20, 18, ink);
+  box(g, x - 8, y - 10, 16, 2, ink);
+  box(g, x - 9, y - 7, 18, 16, darkMetal);
+  box(g, x - 7, y - 9, 14, 3, trim);
+  box(g, x - 6, y - 9, 12, 1, c);
+  // Recessed interior threshold (kept dark behind the crown so its silhouette sings).
+  box(g, x - 6, y - 6, 12, 14, open && !relic ? gold : ink);
+  // Fluted pillars with top-left catchlight and stepped capitals/bases.
+  for (const s of [-1, 1]) {
+    const px = x + s * 8;
+    box(g, px - 1, y - 6, 2, 14, s < 0 ? c : trim);
+    box(g, px - (s < 0 ? 1 : 0), y - 6, 1, 14, s < 0 ? cream : darkMetal);
+    box(g, px - 2, y - 6, 4, 2, trim);
+    box(g, px - 2, y - 6, 3, 1, c);
+    box(g, px - 2, y + 6, 4, 2, trim);
+  }
+  // Carved lintel keystone jewel.
+  box(g, x - 2, y - 9, 4, 3, ink);
+  box(g, x - 1, y - 8, 2, 2, open ? jade : ember);
+  box(g, x - 1, y - 8, 1, 1, open ? white : cream);
+  // Stepped threshold sill.
+  box(g, x - 9, y + 8, 18, 2, trim);
+  box(g, x - 8, y + 8, 16, 1, c);
+
+  if (relic) {
+    // Sanctum of Omarchon: dark royal alcove framing the hand-pixeled Holy Omarchon crown.
+    box(g, x - 6, y - 6, 12, 13, open ? mix(ink, ember, .24) : ink);
+    if (open) {
+      // Radiant golden aura bands pulsing behind the floating crown without washing it out.
+      box(g, x - 5, y - 5, 10, 11, mix(ink, gold, .36));
+      const pulse = .5 + .5 * sin(t * 5);
+      box(g, x - 3, y - 4, 6, 9, mix(ember, gold, .45 + .25 * pulse));
+      glow(g, x, y - 1, 22, gold, .42 + .12 * pulse);
+    }
+    // Carved stone altar pedestal at the base of the shrine.
+    box(g, x - 5, y + 5, 10, 3, darkMetal);
+    box(g, x - 4, y + 5, 8, 1, trim);
+    const v = round(y - 1 + (open ? sin(t * 3.5) * 1.4 : sin(t * 2) * .4));
+    g.drawImage(crownImg, x - 6, v - 5);
+    if (!open) {
+      // Delicate mystic seal bars framing the crown without hiding its silhouette.
+      for (const bx of [-4, 4]) {
+        box(g, x + bx, y - 6, 1, 13, ember + '88');
+        box(g, x + bx, y - 5 + ((round(t * 4) + bx + 6) % 9), 1, 2, gold + 'aa');
+      }
+      box(g, x - 5, y + 4, 10, 1, gold + '66');
+    } else {
+      if (sin(t * 6) > .1) spark(g, x - 4, v - 5, 1, white);
+      if (sin(t * 6 + 2.4) > .1) spark(g, x + 5, v - 3, 1, cream);
+    }
+  } else if (open) {
+    // Luminous golden portal vortex with shimmering vertical light bands.
+    box(g, x - 5, y - 5, 10, 13, ember);
+    box(g, x - 4, y - 5, 8, 13, gold);
+    box(g, x - 3, y - 4, 6, 12, cream);
+    box(g, x - 1, y - 3, 2, 11, white);
+    for (let j = 0; j < 4; j++) {
+      const sy = y + 6 - ((round(t * 14) + j * 4) % 11);
+      box(g, x - 3 + (j % 2), sy, 5, 1, j % 2 ? white : gold + 'aa');
+    }
+  } else {
+    // Recessed iron bars + crisp gleaming golden padlock.
+    for (const bx of [-3, 3]) box(g, x + bx, y - 6, 1, 14, darkMetal + '88');
+    box(g, x - 3, y - 4, 6, 5, trim);
+    box(g, x - 2, y - 4, 4, 1, c);
+    box(g, x - 2, y - 3, 4, 4, ink);
+    box(g, x - 4, y, 8, 6, gold);
+    box(g, x - 4, y, 8, 1, c);
+    box(g, x - 4, y + 5, 8, 1, ember);
+    box(g, x - 1, y + 2, 2, 3, ink);
+  }
+
+  if (open) {
+    // Crisp dark-outlined bouncing chevron + rising golden motes.
+    const bounce = round(sin(t * 4.5) * 2);
+    const v = y - 14 + bounce;
+    for (const d of [-1, 1]) {
+      line(g, x, v, x + 4 * d, v - 4, ink, 3);
+      line(g, x, v, x + 4 * d, v - 4, gold, 2);
+      line(g, x, v - 1, x + 3 * d, v - 4, cream, 1);
+    }
+    for (let j = 0; j < 9; j++) {
+      const mx = x + round(sin(j * 8 + t * 1.4) * 10);
+      const my = y + 6 - ((t * 16 + j * 9) % 28);
+      box(g, mx, my, 1, j % 3 === 0 ? 2 : 1, j % 2 ? cream : gold);
+    }
+  }
+}
+
+// A single batch of cut, rotating crystals, each with a crown and eight pavilion facets.
+const transform = new THREE.Object3D();
+function crystalBatch() {
+  const pos=[], colors=[];
+  function facet(a,b,c,color) {
+    pos.push(...a,...b,...c);
+    const v=new THREE.Color(color);
+    for(let i=0;i<3;i++) colors.push(v.r,v.g,v.b);
+  }
+  const point = (i,w,y) => [cos(i*TAU/8)*w,y,sin(i*TAU/8)*w];
+  const deepSea = mix(sea, deep, .34);
+  const tint=[ice,jade,deepSea,tone(teal,.68,1.85),ice,mix(sea,deep,.22),jade,sea];
+  for(let i=0;i<8;i++) {
+    const a=point(i,7,2),b=point(i+1,7,2),c=point(i,.62*7,6),d=point(i+1,.62*7,6);
+    facet(a,b,[0,-8,0],tint[i]);
+    facet(b,a,c,i%2?jade:ice);
+    facet(b,c,d,i%3?mix(ice,white,.47):white);
+    facet(c,d,[0,7,0],i%2?ice:white);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true});
+  const mesh=new THREE.InstancedMesh(geo,mat,SIZE);
+  mesh.count=0; mesh.renderOrder=5; mesh.frustumCulled=false;
+  scene.add(mesh);
+  return mesh;
+}
+let gems, earth, actors, foreground;
+let heroX, heroY, gait, swing, shove, gameTime=0, flash=0, wave=0, activeLevel=-1;
+const fragments=[], labels=[], bursts=[], tracks=new Map();
+const caveDust = Array.from({length: 18}, (_, i) => ({
+  x: ((i * 73 + 29) % (W - 40)) + 20,
+  y: ((i * 47 + 19) % (H - 40)) + 20,
+  phase: i * 1.7,
+  speed: 3 + (i % 5) * 1.4,
+}));
+function resetArt() {
+  heroX=cx(run.hero); heroY=cy(run.hero);
+  gait=swing=wave=flash=0;
+  shove=null;
+  lastImpact=-1;
+  fragments.length=labels.length=bursts.length=0;
+  tracks.clear();
+  if (activeLevel !== run.level) {
+    paintStratum();
+    activeLevel=run.level;
+  }
+  initBoulders();
+  markDirty();
+  lampCacheKey='';
+}
+function spray(at,color,count,force) {
+  for (let i=0;i<count;i++) {
+    if (fragments.length>240) break;
+    const a=random()*TAU, speed=force*(.3+random()*.7);
+    fragments.push({x:cx(at),y:cy(at),vx:cos(a)*speed,vy:sin(a)*speed-28,
+      color:choose([color,mix(color,white,.45),mix(color,ink,.25)]),life:.24+random()*.35,size:rand(1,3)});
+  }
+}
+function crumble(at) {
+  const soil=mix(dirtColor,cliff,.42), dust=mix(soil,cream,.46);
+  for(const side of [-1,1]) {
+    // Kick grit out to either side of the contact point.
+    for(let i=0;i<5 && fragments.length<240;i++) {
+      fragments.push({x:cx(at)+side*rand(4,8),y:cy(at)+7,vx:side*rand(14,48),vy:-rand(18,42),
+        color:choose([slate,soil,dust]),size:rand(1,2),life:.17+random()*.15});
+    }
+    // Trace open shafts above the impact and along the adjoining tunnel.
+    for(let d=side===1?1:0;d<=2;d++) {
+      let gap=at+side*d;
+      if(run.cells[gap]!==' ') gap-=WIDTH;
+      if(run.cells[gap]!==' ') {
+        if(d) break;
+        continue;
+      }
+      while(run.cells[gap-WIDTH]===' ') gap-=WIDTH;
+      const roof=run.cells[gap-WIDTH];
+      if(roof!=='.' && roof!=='#') continue;
+      const colors=[soil,dust,roof==='#'?slate:dirtColor];
+      for(let j=0;j<7-2*d && fragments.length<240;j++) {
+        fragments.push({x:cx(gap)+rand(-7,5),y:cy(gap)-10,vx:rand(-3,3),vy:rand(2,20),
+          dropAt:gameTime+.055+d*.04+random()*.17,life:.65+random()*.33,
+          size:j===0?3:rand(1,2),color:choose(colors)});
+      }
+    }
+  }
+}
+function animate(kind,at,n) {
+  switch(kind) {
+    case 'walk': gait+=Math.PI/2; break;
+    case 'reach': swing=.22; break;
+    case 'dig':
+      markDirty(at); swing=.17;
+      spray(at,dirtColor,9,58);
+      bursts.push({x:cx(at),y:cy(at),life:.14,max:.14,color:cream,kind:'dig'});
+      break;
+    case 'fall': case 'push': case 'drift': {
+      if (kind !== 'drift') {
+        lampCacheKey = '';
+        if (run.cells[at] === 'o') {
+          const dx = xOf(at) - xOf(n);
+          boulderStyle[at] = (boulderStyle[n] + (dx > 0 ? 1 : dx < 0 ? 3 : 0)) & 3;
+        }
+      }
+      const track={from:n,start:gameTime,duration:kind==='drift'?.22:.11};
+      tracks.delete(n);
+      tracks.set(at,track);
+      if(kind==='push') {
+        const dir=at-n;
+        const continuing=shove && shove.dir===dir && gameTime-shove.track.start<.32;
+        shove={dir,track,since:continuing?shove.since:gameTime};
+        swing=0;
+        // Kick up gritty pebbles from the stone's base as it rolls.
+        for(let i=0;i<4 && fragments.length<240;i++) {
+          fragments.push({x:cx(n)+dir*rand(-2,6),y:cy(n)+8,vx:-dir*rand(12,32),vy:-rand(10,28),
+            color:choose([slate,dirtColor,mix(slate,cream,.35)]),size:1,life:.16+random()*.14});
+        }
+      }
+      break;
+    }
+    case 'gem':
+      tracks.delete(at);
+      spray(at,jade,18,73);
+      bursts.push({x:cx(at),y:cy(at),life:.26,max:.26,color:n>1?gold:ice,kind:'gem'});
+      labels.push({i:at,points:n*100,life:.84});
+      break;
+    case 'burst': markDirty(); spray(at,ruby,49,135); break;
+    case 'open': spray(at,gold,48,105); break;
+    case 'pulse': wave=.78; spray(at,ice,29,116); break;
+    case 'death': flash=.42; spray(at,ember,48,132); break;
+    case 'finish': spray(at,gold,70,164); break;
+    case 'thud': crumble(at); break;
+    case 'tinkle': spray(at,jade,5,32); break;
+  }
+}
+function paintActors(g,dt) {
+  const t=gameTime, frozen=run.pulse>0;
+  g.clearRect(0,0,W,H);
+  rockMask.fill(0);
+  // Subtle ambient cavern dust drifting gently in open dug tunnels.
+  for(const d of caveDust) {
+    const mx = round((d.x + sin(t * .55 + d.phase) * 9 + W) % W);
+    const my = round((d.y - t * d.speed % (H - 40) + H - 20) % (H - 40) + 20);
+    const cell = run.cells[floor(my / TILE) * WIDTH + floor(mx / TILE)];
+    if (cell !== ' ') continue;
+    const nearLamp = Math.hypot(mx - heroX, my - heroY) < 62;
+    const pulse = .22 + .20 * sin(t * 2.1 + d.phase);
+    g.globalAlpha = nearLamp ? pulse + .28 : pulse;
+    box(g, mx, my, 1, 1, frozen ? ice : nearLamp ? cream : mix(ice, slate, .45));
+  }
+  g.globalAlpha = 1;
+
+  let count=0, rocksActive=false;
+  for(let i=0;i<SIZE;i++) {
+    const c=run.cells[i];
+    if ('#. '.includes(c)) continue;
+    let x=cx(i),y=cy(i), trackF=1, rollDx=0;
+    const track=tracks.get(i);
+    if(track) {
+      const f=(t-track.start)/track.duration;
+      if(f>=1) tracks.delete(i);
+      else {
+        trackF=f;
+        rollDx=xOf(i)-xOf(track.from);
+        x=round(x*f+(1-f)*cx(track.from));
+        y=round(y*f+(1-f)*cy(track.from));
+        if(c==='o') rocksActive=true;
+      }
+    }
+    const fall=run.motion[i];
+    if (!frozen) {
+      if(fall===1) {
+        x+=round(sin(t*81));
+        if(c==='o') {
+          rocksActive=true;
+          // Loose dust specks flaking off a teetering boulder before it drops.
+          const g1 = round((t * 36 + i * 5) % 8);
+          const g2 = round((t * 36 + i * 5 + 4) % 8);
+          box(g, x - 5, y + 6 + g1, 1, 1, slate);
+          box(g, x + 4, y + 5 + g2, 1, 1, mix(slate, cream, .35));
+        }
+      }
+      if(fall===2) {
+        if(c==='o') {
+          rocksActive=true;
+          // Sleek tapered air-streaks trailing behind a falling boulder.
+          box(g, x - 6, y - 14, 1, 5, slate + '90');
+          box(g, x - 6, y - 17, 1, 3, slate + '40');
+          box(g, x + 5, y - 15, 1, 6, slate + '98');
+          box(g, x + 5, y - 18, 1, 3, slate + '44');
+          box(g, x - 1, y - 13, 1, 4, mix(slate, cream, .3) + '75');
+        } else {
+          // Sparkling staggered crystal speed-trails.
+          box(g, x - 4, y - 13, 1, 4, ice + 'b0');
+          box(g, x - 4, y - 16, 1, 3, jade + '50');
+          box(g, x + 4, y - 14, 1, 5, ice + 'b8');
+          box(g, x + 4, y - 17, 1, 3, jade + '50');
+          box(g, x, y - 12, 1, 3, white + '90');
+        }
+      }
+    }
+    if(c==='o') {
+      // Subtle grounded contact shadow beneath resting boulders.
+      if(fall < 2 && (trackF >= 1 || rollDx !== 0)) {
+        box(g, x - 5, y + 9, 10, 1, ink + '98');
+      }
+      let variant = boulderStyle[i];
+      if (rollDx !== 0 && trackF < 1) {
+        if (trackF < .5) variant = (variant + (rollDx > 0 ? 3 : 1)) & 3;
+        if (trackF > .2 && trackF < .78) y -= 1;
+      }
+      drawBoulder(g, x, y, variant, frozen);
+      if(frozen) {
+        const thawing = run.pulse < 1 && sin(t * 26 + i) < 0;
+        glow(g, x, y, 13, sky, thawing ? .18 : .32);
+        if (!thawing) {
+          const sx = x + (variant % 2 ? -4 : 3), sy = y - (variant > 1 ? 6 : 5);
+          spark(g, sx, sy, sin(t * 6 + i * 3) > .35 ? 2 : 1, white);
+        }
+      }
+    } else if(c==='*') {
+      const bob = fall ? 0 : sin(i+t*2.7)*1.1;
+      y += bob;
+      glow(g,x,y,15,jade,.28+.06*sin(t*3+i));
+      if(fall < 2) oval(g,x,y+7-round(bob*.4),bob < -.3 ? 4 : 5,1,ink+'a0');
+      transform.position.set(x-W/2,H/2-y-4,5);
+      transform.rotation.y=i+t*1.72;
+      transform.updateMatrix();
+      gems.setMatrixAt(count++,transform.matrix);
+      if(sin(i*53+t*3.1)>.79) spark(g,x+5,y-6,round(sin(i*53+t*3.1)*3),ice);
+    } else if(isWisp(c)) wisp(g,x,y,t,frozen);
+    else doorway(g,x,y,t,unlocked(run),c==='H');
+  }
+  gems.count=count;
+  gems.instanceMatrix.needsUpdate=true;
+
+  const tx=cx(run.hero), ty=cy(run.hero), lookY=run.lookY??0;
+  const pushing=shove && !lookY && run.facing===shove.dir &&
+    run.hero===shove.track.from && t-shove.track.start<.39;
+  // Keep the glove on the stone throughout its slide, then hold the effort pose.
+  if (pushing) {
+    heroX = tx - shove.dir * TILE * Math.max(0, 1 - (t - shove.track.start) / shove.track.duration);
+    heroY = ty;
+  } else {
+    const stepDist = (TILE / 0.128) * dt;
+    const dx = tx - heroX, dy = ty - heroY, dist = Math.hypot(dx, dy);
+    if (dist > TILE * 2 || dist <= stepDist) { heroX = tx; heroY = ty; }
+    else { heroX += dx / dist * stepDist; heroY += dy / dist * stepDist; }
+  }
+  const moving=Math.hypot(tx-heroX,ty-heroY)>.35;
+  swing=Math.max(0,swing-dt);
+  if (!['down','lost'].includes(run.phase)) {
+    const x=round(heroX), y=round(heroY), color=frozen?ice:gold;
+    const walk=moving?gait:0;
+    const bob=pushing ? (t-shove.track.start<.24?1:0) : minerBob(t,walk);
+    const mount=lampMounts[lookY+1];
+    const lampX=x+run.facing*round((mount.x+.5+(pushing?2:0))*24/34);
+    const lampY=y+1+bob+round((mount.y+.5)*24/34);
+    reflectLamp(g,lampX,lampY,run.facing,lookY,frozen,rocksActive);
+    oval(g,x,y+8,6,1,ink+'d0');
+    // Keep the helmet on the same source pixels as the miner bobs.
+    minerFrame.clearRect(0,0,34,34);
+    miner(minerFrame,17,17-bob,t,{facing:run.facing,walk,bob,lookY,pushing,swing:sin(swing*18)*.9});
+    g.drawImage(minerFrame.canvas,x-12,y-11+bob,24,24);
+    glow(g,lampX,lampY,6,color,.46);
+    if(pushing) strain(g,x,y+bob,run.facing,t-shove.since);
+    if(!run.started) {
+      const v=y-15+round(sin(t*5)*2);
+      for(const d of [-1,1]) {
+        line(g,x,v,x+d*4,v-4,ink,3);
+        line(g,x,v,x+d*4,v-4,cream,2);
+      }
+    }
+  }
+}
+
+function paintEffects(g,dt) {
+  g.clearRect(0,0,W,H);
+  if(run.pulse>0) {
+    const ending = run.pulse < 1;
+    const blink = ending ? (.45 + .55 * Math.abs(sin(gameTime * 14))) : 1;
+    box(g,0,0,W,H,jade+'10');
+    // Subtle frosty crystalline edge framing.
+    box(g,0,0,W,1,ice+'55');
+    box(g,0,0,1,H,ice+'44');
+    box(g,W-1,0,1,H,ice+'44');
+    const fill=round(W*run.pulse/PULSE);
+    g.globalAlpha = blink;
+    box(g,0,H-2,fill,2,ice);
+    if (fill > 2) box(g,fill-2,H-3,2,3,white);
+    g.globalAlpha = 1;
+    for(let i=0;i<42;i++) {
+      const x=(i*93+sin(gameTime+i)*7)%W, y=(i*47+gameTime*19)%H;
+      if (i % 7 === 0) spark(g, x, y, 1, ice);
+      else box(g, x, y, 1, 1, i % 3 ? ice : white);
+    }
+  }
+  wave=Math.max(0,wave-dt);
+  if(wave>0) {
+    const r=(.78-wave)*570;
+    const steps=Math.max(48,Math.min(720,round(TAU*r/3)));
+    g.globalAlpha=wave;
+    for(let i=0;i<steps;i++) {
+      const a = i * TAU / steps;
+      box(g, heroX + cos(a) * r, heroY + sin(a) * r, 3, 2, ice);
+      if (r > 18 && i % 2 === 0) box(g, heroX + cos(a) * (r - 10), heroY + sin(a) * (r - 10), 2, 1, jade);
+    }
+    for(let k=0;k<12;k++) {
+      const a = k * TAU / 12 + wave * 2;
+      spark(g, heroX + cos(a) * r, heroY + sin(a) * r, 2, white);
+    }
+    g.globalAlpha=1;
+  }
+  for(let j=bursts.length-1;j>=0;j--) {
+    const b=bursts[j]; b.life-=dt;
+    if(b.life<=0) { bursts.splice(j,1); continue; }
+    const p = 1 - b.life / b.max;
+    g.globalAlpha = Math.min(1, (1 - p) * 1.4);
+    if (b.kind === 'dig') {
+      const r = round(2 + p * 5);
+      spark(g, b.x, b.y, Math.max(1, 3 - round(p * 2)), b.color);
+      for (const [dx, dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(g, b.x + dx * r, b.y + dy * r, 1, 1, cream);
+    } else {
+      const r = 4 + p * 12;
+      for (let k = 0; k < 6; k++) {
+        const a = k * TAU / 6 + p * .9;
+        box(g, b.x + cos(a) * r, b.y + sin(a) * r, 2, 2, k % 2 ? white : b.color);
+      }
+      if (p < .5) spark(g, b.x, b.y, round(4 * (1 - p * 2)), white);
+    }
+    g.globalAlpha = 1;
+  }
+  for(let j=fragments.length-1;j>=0;j--) {
+    const p=fragments[j];
+    if(p.dropAt>gameTime) continue;
+    p.x+=dt*p.vx; p.y+=dt*p.vy;
+    p.vy+=dt*196; p.life-=dt;
+    if(p.life<=0) { fragments.splice(j,1); continue; }
+    const size=Math.ceil(Math.min(p.life*6,1)*p.size);
+    if(p.dropAt!==undefined) {
+      // Loose earth skips once off the first surface it meets.
+      const row=floor((p.y+size)/TILE);
+      if(run.cells[row*WIDTH+floor((p.x+size/2)/TILE)]!==' ') {
+        if(p.vy<=0 || p.life<.16) { fragments.splice(j,1); continue; }
+        if(p.size>1) noise(.095,p.size===3?.092:.046,1550);
+        p.y=row*TILE-size-1; p.vy*=-.23; p.life=.15;
+      }
+      if(size>1) box(g,p.x,p.y+1,size,size,cliff);
+    }
+    box(g,p.x,p.y,size,size,p.color);
+  }
+  for(let j=labels.length-1;j>=0;j--) {
+    const l=labels[j]; l.life-=dt;
+    if(l.life<=0) { labels.splice(j,1); continue; }
+    const text='+'+l.points, x=cx(l.i)-12,y=cy(l.i)-29+l.life*18;
+    g.globalAlpha=Math.min(l.life*4,1);
+    lettering(g,text,x+1,y+1,ink,1);
+    lettering(g,text,x-1,y,ink,1);
+    lettering(g,text,x,y,l.points>100?gold:cream,1);
+    g.globalAlpha=1;
+  }
+  if(flash>0) {
+    flash=Math.max(0,flash-dt);
+    g.globalAlpha=flash;
+    box(g,0,0,W,H,ruby); g.globalAlpha=1;
+  }
+}
+
+// Each bar starts with a bass offset, then [eighth, semitones, held eighths].
+// The harp leaves space for a sustained flute reply and the cave's reflections.
+const caveScore=[
+  [ 0, [0,7], [2,12], [3,14], [5,15,2]],
+  [-4, [1,19,3], [5,15], [6,10]],
+  [-7, [0,12], [3,7], [5,10,2]],
+  [-5, [1,7,3], [6,2]],
+  [ 0, [0,7], [2,12], [3,14], [5,19,2]],
+  [ 3, [0,22,2], [4,19], [6,14]],
+  [-2, [1,17,3], [5,14], [6,10]],
+  [-5, [0,7], [3,12,2]],
+  [-4, [0,3], [3,10], [4,12], [6,15]],
+  [-2, [1,14,2], [4,10], [6,5]],
+  [ 0, [0,7], [2,15,2], [5,19], [6,22]],
+  [-7, [0,24,3], [5,19]],
+  [-4, [0,15], [2,12], [5,19,2]],
+  [-7, [1,17,2], [4,12], [6,8]],
+  [-5, [0,7], [2,10], [4,14,2]],
+  [ 0, [0,12,3], [5,7]],
+];
+let cave, musicTime=0, musicStep=0;
+function caveAcoustics() {
+  const input=_audio.createGain(), output=_audio.createGain();
+  // A short stereo impulse shared by the score, crystal chimes and boulder impacts.
+  const rate=_audio.sampleRate, impulse=_audio.createBuffer(2,round(rate*2.8),rate);
+  for(let ch=0;ch<2;ch++) {
+    const data=impulse.getChannelData(ch);
+    let s=0;
+    for(let i=round(rate*.055);i<data.length;i++) {
+      s+=.2*(Math.random()*2-1-s);
+      data[i]=s*(1-i/data.length)**3;
+    }
+  }
+  const room=_audio.createConvolver(), wet=_audio.createGain();
+  room.buffer=impulse;
+  wet.gain.value=.36;
+  input.connect(room).connect(wet).connect(output);
+  input.connect(output).connect(_audio.destination);
+  return {input,output};
+}
+// The flute rises gently into tune, with a few cents of vibrato on long notes.
+const flutePitch=Float32Array.from({length:81},(_,i)=>-12*Math.exp(-i/3)+4*sin(i*TAU/8));
+function caveNote(t,hz,volume,attack,hold,release,wave='sine') {
+  const osc=_audio.createOscillator(), env=_audio.createGain();
+  const peak=t+attack, end=peak+hold+release;
+  osc.type=wave;
+  osc.frequency.setValueAtTime(hz,t);
+  if(wave==='triangle') osc.detune.setValueCurveAtTime(flutePitch,t,2);
+  env.gain.setValueAtTime(0,t);
+  env.gain.linearRampToValueAtTime(volume,peak);
+  if(hold) env.gain.linearRampToValueAtTime(volume*.74,peak+hold);
+  env.gain.exponentialRampToValueAtTime(.0001,end);
+  osc.connect(env).connect(cave.input);
+  osc.start(t);
+  osc.stop(end);
+}
+const chamberRoot=level=>130.81 * 2**([0,-2,3,-5,-4,5,-7,1,-3,2][level%10]/12);
+// Each streak tier climbs through the chamber's minor pentatonic scale.
+const crystalRuns=[
+  [19,24,31], [24,27,34], [27,31,36], [31,36,39,43]
+];
+const crystalRoll=[24,27,31,36,39,36,31,27];
+let lastChime=-Infinity;
+function crystalChime(combo,opensGate) {
+  if(_muted || _audio?.state!=='running') return;
+  cave ??= caveAcoustics();
+  const t=_audio.currentTime, root=chamberRoot(run.level);
+  // Rapid pickups play one note each so the whole chain becomes an arpeggio.
+  let notes=crystalRuns[combo-1];
+  if(combo>1 && t-lastChime<.32) notes=[crystalRoll[run.gems%crystalRoll.length]];
+  else if(combo===4 && run.gems%2) notes=[27,34,36,39];
+  lastChime=t;
+  // A soft low strike, then glassy notes with fast-fading upper partials.
+  caveNote(t,root*2**(notes[0]/12)/2,.058,.003,0,.24);
+  notes.forEach((note,i)=>{
+    const at=t+[0,.038,.09,.16][i], hz=root*2**(note/12);
+    const gain=[.079,.077,.055,.028][i]*(combo===4?.8:1);
+    caveNote(at,hz,gain,.003,0,.34+i*.19);
+    caveNote(at,hz*2.008,gain*.35,.002,0,.24);
+    caveNote(at,hz*3.98,gain*.12,.001,0,.17);
+  });
+  // Let the quota crystal finish the phrase before the gate answers.
+  if(opensGate) {
+    caveNote(t+.26,root*2,.056,.012,0,1.4);
+    caveNote(t+.34,root*3,.054,.012,0,1.4);
+    caveNote(t+.42,root*4,.065,.012,0,1.8);
+    caveNote(t+.42,root*8,.032,.006,0,1.5);
+  }
+}
+function music() {
+  if(state!=='playing' || run.phase!=='live' || _muted || _audio?.state!=='running') {
+    if(musicTime) cave.output.gain.setTargetAtTime(0,_audio.currentTime,.018);
+    musicTime=0;
+    return;
+  }
+  cave ??= caveAcoustics();
+  const now=_audio.currentTime;
+  if(!musicTime) cave.output.gain.setTargetAtTime(1,now,.03);
+  if(musicTime>now+.1) return;
+  const t=Math.max(musicTime,now+.01), eighth=run.clock<=15?.4:.45;
+  const bar=caveScore[Math.floor(musicStep/8)], beat=musicStep%8;
+  const root=chamberRoot(run.level);
+  if(!beat) {
+    const bass=root*2**(bar[0]/12);
+    caveNote(t,bass,.016,.48,1.1,3.4);
+    caveNote(t,bass*1.5,.008,.72,.8,3);
+  }
+  for(let i=1;i<bar.length;i++) {
+    const [at,note,held]=bar[i];
+    if(at!==beat) continue;
+    const hz=root*2**(note/12);
+    if(held) caveNote(t,hz,.021,.16,held*eighth-.22,1.7,'triangle');
+    else {
+      caveNote(t,hz,.027,.014,0,2.5);
+      caveNote(t,hz*2.003,run.pulse>0?.012:.006,.009,0,1.15);
+      caveNote(t,hz*3.01,.0035,.006,0,.62);
+    }
+  }
+  musicStep=(musicStep+1)%(8*caveScore.length);
+  musicTime=t+eighth;
+}
+
+let titleTime=0, composer, lastBackdrop=-1, effectsVisible=false;
+// At 720p each source pixel is already sampled twice. Keep post-processing
+// at that resolution on large/HiDPI displays. HTML instruments stay native.
+function renderScale() {
+  return Math.min(devicePixelRatio, 2, 720/innerHeight, 1280/innerWidth);
+}
+const noMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function build() {
+  renderer.setPixelRatio(renderScale());
+  scene.background.set(light ? tone(sky,.19,1.15) : panel);
+  if (!light && renderer.extensions.has('EXT_color_buffer_float')) {
+    composer=new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene,camera));
+    composer.addPass(new THREE.UnrealBloomPass(renderer.getDrawingBufferSize(new THREE.Vector2()),.22,.25,.72));
+    composer.addPass(new THREE.OutputPass());
+  }
+  earth=layer(W,H,2);
+  actors=layer(W,H,3);
+  foreground=layer(W,H,6);
+  for(const item of [earth,actors,foreground]) item.plane.position.y=-4;
+  gems=crystalBatch();
+  prepare();
+}
+function resized() {
+  makeLandscape();
+  lastBackdrop=-1;
+  const ratio=renderScale();
+  if (renderer.getPixelRatio()!==ratio) {
+    renderer.setPixelRatio(ratio);
+    if(composer) composer.setPixelRatio(ratio);
+  }
+  if(composer) composer.setSize(innerWidth,innerHeight);
+  const scale = Math.min(innerWidth/W, innerHeight/354);
+  const x = innerWidth/scale/2, y = innerHeight/scale/2;
+  Object.assign(camera, {left:-x,right:x,top:y,bottom:-y});
+  camera.updateProjectionMatrix();
+  for(const part of [vista,sprayLayer,ledge,front]) {
+    part.plane.scale.set(x*2/span,y*2/VIEW,1);
+    part.plane.position.x=0;
+  }
+}
+function draw(dt) {
+  hud();
+  const title=state==='title'||(state==='help' && !inGame);
+  for(const item of [earth,actors,foreground]) item.plane.visible=!title;
+  for(const item of [vista,sprayLayer,ledge,front]) item.plane.material.opacity=title?1:(item===vista?.16:.075);
+  if(title) {
+    titleTime+=dt;
+    paintVista(titleTime,true);
+    const sx=camera.right*2/span, sy=camera.top*2/VIEW;
+    const drift=noMotion?0:(2*sin(titleTime*.35)+pointer.x*3)*sx;
+    for (const part of [ledge,front]) part.plane.position.x=drift;
+    gems.scale.set(sx,sy,1);
+    return;
+  }
+  ledge.plane.position.x=front.plane.position.x=0;
+  gems.scale.set(1,1,1);
+  // Distant falls and fireflies need fewer texture uploads than the player.
+  if (gameTime-lastBackdrop >= 1/8) {
+    paintVista(gameTime,false);
+    lastBackdrop=gameTime;
+  }
+  if(state==='paused' || state==='help') dt=0;
+  music();
+  // A short downward jolt followed by a much smaller rebound.
+  const age=gameTime-lastImpact;
+  camera.position.y=noMotion || age>=.21 ? 0 : 1.65*cos(age*53)*(1-age/.21)**2;
+  gameTime+=dt;
+  shake=noMotion?0:Math.max(0,shake-8*dt);
+  if(dirty) {
+    carve(earth.ctx);
+    earth.texture.needsUpdate=true;
+  }
+  paintActors(actors.ctx,dt);
+  actors.texture.needsUpdate=true;
+  const active=!!(run.pulse || flash || wave || fragments.length || labels.length || bursts.length);
+  if(active || effectsVisible) {
+    paintEffects(foreground.ctx,dt);
+    foreground.texture.needsUpdate=true;
+  }
+  effectsVisible=active;
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+    history.back();                                      // back to Game Vibes, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+  } else if (wasPressed('pause')) {
+    saveRun();
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  setText('score', formatScore(score));
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
