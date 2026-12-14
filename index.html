@@ -66,6 +66,9 @@ kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-wid
 #stage{font-size:1.1em;font-weight:800;line-height:1.25}
 .small{text-transform:uppercase;color:var(--soft);font-size:.72em;letter-spacing:.11em}
 #depth{color:var(--brass)}
+#chamberNav{display:flex;align-items:center;gap:.45em}
+#chamberNav button{color:var(--soft);font-size:.95em;padding:0 .15em}
+#chamberNav button:hover{color:var(--key)}
 .stat{display:flex;align-items:center;gap:.55em}
 .stat svg{width:1.6em;height:1.6em}
 #hearts{display:flex;align-items:center;gap:.2em;color:var(--warn)}
@@ -136,7 +139,7 @@ kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-wid
 </defs></svg>
 <div id="hud" hidden>
   <div id="top">
-    <div><span class="small" id="depth"></span><b id="stage"></b></div>
+    <div><span id="chamberNav"><button data-key="PageUp" aria-label="Previous chamber">◀</button><span class="small" id="depth"></span><button data-key="PageDown" aria-label="Next chamber">▶</button></span><b id="stage"></b></div>
     <div id="hearts" aria-label="Lives"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><span id="lives"></span></div>
     <div class="stat"><svg><use href="#shard"/></svg><b id="gems"></b></div>
     <div class="stat"><svg style="color:var(--brass)"><use href="#lamp"/></svg><b id="clock"></b></div>
@@ -336,20 +339,21 @@ const ACTIONS = {
   left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
   action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash', 'F1', 'KeyH'],
   reach: ['ShiftLeft', 'ShiftRight'], retry: ['KeyR'], fresh: ['KeyN'],
-  prevChamber: ['BracketLeft'], nextChamber: ['BracketRight'],
+  prevChamber: ['BracketLeft', 'PageUp'], nextChamber: ['BracketRight', 'PageDown'],
 };
 const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
 let _inStep = false;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
-  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
-  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
-  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
-  _held.add(event.code);
+  const code = event.key === '[' ? 'BracketLeft' : event.key === ']' ? 'BracketRight' : event.code;
+  if (Object.values(ACTIONS).flat().includes(code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(code); _stepPressed.add(code); }
+  _held.add(code);
   _unlockSound();
 });
-addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('keyup', event => _held.delete(event.key === '[' ? 'BracketLeft' : event.key === ']' ? 'BracketRight' : event.code));
 addEventListener('blur', () => _held.clear());
 
 // The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
