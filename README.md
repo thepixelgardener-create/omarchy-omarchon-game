@@ -73,6 +73,7 @@ omarchy games vibes update
 | `Shift` + direction | Dig or collect an adjacent tile without stepping into it |
 | `Space` / `Enter` | Start, continue, or fire Lantern Pulse (4s freeze) |
 | Hold `R` | Retry the current chamber (costs one life) |
+| `[` / `]` | Jump to the previous or next chamber (or `◀` / `▶` on the title screen) |
 | `Esc` / `P` | Pause or resume (`Q` returns to Game Vibes while paused) |
 | `H` / `/` / `F1` | Open or close the Field Guide |
 | `M` | Toggle sound |

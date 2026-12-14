@@ -44,7 +44,10 @@ kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-wid
 .play canvas{height:calc(8.5*var(--px))}
 .play svg{width:calc(8*var(--px));height:calc(10*var(--px))}
 #menu kbd{font-size:calc(6*var(--px));font-weight:800;letter-spacing:.03em;text-transform:uppercase}
-#objective,#newRun{color:var(--cream);font-size:clamp(12px,calc(7*var(--v)),24px);text-shadow:0 2px var(--ink),0 0 6px var(--ink)}
+#objective,#newRun,#picker{color:var(--cream);font-size:clamp(12px,calc(7*var(--v)),24px);text-shadow:0 2px var(--ink),0 0 6px var(--ink)}
+#picker{display:flex;align-items:center;gap:.65em}
+#picker button{color:var(--gold);padding:.1em .35em;text-shadow:0 2px var(--ink)}
+#picker button:hover{color:var(--jade)}
 #newRun{color:var(--gold)}
 #tools{position:absolute;left:3%;right:3%;bottom:4.7%;display:flex;justify-content:space-between;font-size:clamp(12px,calc(7.5*var(--v)),26px)}
 #tools button{color:var(--cream);padding:.6em;gap:.6em;text-shadow:0 2px var(--ink)}
@@ -158,7 +161,11 @@ kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-wid
   <span id="record" hidden><svg><use href="#cup"/></svg> <span id="previous"></span></span>
   <section id="menu">
     <button class="play" data-key="Space"><svg><use href="#playArrow"/></svg><span id="startText">Start expedition</span><kbd>Space</kbd></button>
-    <span id="objective">Break ten seals and recover the lost crown.</span>
+    <div id="picker">
+      <button data-key="ArrowLeft" aria-label="Previous chamber">◀</button>
+      <span id="objective">Chamber 01  ·  The Overgrowth</span>
+      <button data-key="ArrowRight" aria-label="Next chamber">▶</button>
+    </div>
     <button data-key="KeyN" id="newRun" hidden>N  New expedition</button>
   </section>
   <section id="tools">
@@ -195,6 +202,7 @@ kbd{font:inherit;font-size:.86em;border:1px solid currentColor;border-bottom-wid
     <tr><td class="key">Shift + direction</td><td>Dig or collect without stepping</td></tr>
     <tr><td class="key">Space / Enter</td><td>Start, continue or use your pulse</td></tr>
     <tr><td class="key">Hold R</td><td>Retry at the cost of one life</td></tr>
+    <tr><td class="key">[ / ]</td><td>Jump to previous or next chamber</td></tr>
     <tr><td class="key">Esc / P</td><td>Pause or resume. Q leaves while paused.</td></tr>
     <tr><td class="key">M</td><td>Toggle audio</td></tr>
   </table>
@@ -328,6 +336,7 @@ const ACTIONS = {
   left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
   action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash', 'F1', 'KeyH'],
   reach: ['ShiftLeft', 'ShiftRight'], retry: ['KeyR'], fresh: ['KeyN'],
+  prevChamber: ['BracketLeft'], nextChamber: ['BracketRight'],
 };
 const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
 let _inStep = false;
@@ -812,7 +821,7 @@ function step(r, dt, emit) {
 // End simulation
 
 // The fixed-step game only sends events out. Animation and audio never feed back into the rules.
-let inGame=false, run, checkpoint = null, prepared = false;
+let inGame=false, run, checkpoint = null, prepared = false, pickedLevel = 0, usingPick = false;
 let queuedReach = false, moveDelay = 0, blockedDelay = 0, lastBlockedDir = -1, queued = -1, holdRetry = 0;
 let heldOrder = [], saveDirty = false;
 let message = '', messageTime = 0, transition = 0, confirmNew = false;
@@ -829,19 +838,29 @@ function saveRun() {
   if (!FIXED_SEED && inGame && run && ['live','down','clear'].includes(run.phase))
     saved.set('state', run);
 }
+function syncTitleMenu() {
+  const resuming = checkpoint && !usingPick;
+  const lv = resuming ? checkpoint.level : pickedLevel;
+  const label = resuming ? 'Continue' : lv === 0 ? 'Start expedition' : 'Enter chamber';
+  $('objective').textContent = 'Chamber ' + pad(lv + 1) + '  ·  ' + chambers[lv].name;
+  $('newRun').hidden = !resuming;
+  printPixel($('startText'), label, ink, 3, 1);
+}
+function jumpChamber(delta) {
+  const next = (run.level + delta + chambers.length) % chambers.length;
+  pickedLevel = next;
+  begin(expedition(next, run.lives, run.score));
+  saveRun();
+  sound(330, 0.16, 'triangle', delta > 0 ? 523 : 247, 0.11);
+}
 function prepare() {
   if (!FIXED_SEED) {
     const data = saved.get('state', null);
-    if (validRun(data)) checkpoint = data;
-  }
-  $('newRun').hidden = !checkpoint;
-  if (checkpoint) {
-    $('startText').textContent = 'Continue';
-    $('objective').textContent = 'Chamber ' + pad(checkpoint.level+1) + '  ·  ' + chamber(checkpoint).name;
+    if (validRun(data)) { checkpoint = data; pickedLevel = data.level; }
   }
   wordmark();
   printPixel($('tagline'),'Beneath the mountain',cream,4);
-  printPixel($('startText'),$('startText').textContent,ink,3,1);
+  syncTitleMenu();
   const titleColor = light ? tone(gold,.32,1.5) : gold;
   printPixel($('guideHeading'),'Field guide',titleColor,3,1);
   printPixel($('pauseHeading'),'Paused',titleColor,3,1);
@@ -878,18 +897,37 @@ function begin(data) {
 function reset() {
   // The frame also calls reset once for the backdrop at boot.
   inGame = prepared;
-  begin(prepared && checkpoint ? checkpoint : expedition());
-  if (prepared) checkpoint = null;
+  begin(prepared && checkpoint && !usingPick ? checkpoint : expedition(pickedLevel));
+  if (prepared) { checkpoint = null; usingPick = false; }
   prepared = true;
 }
 function screenInput(code) {
-  if (state !== 'title' || !checkpoint) return false;
+  if (state !== 'title') return false;
+  if (ACTIONS.left.includes(code) || ACTIONS.prevChamber.includes(code)) {
+    pickedLevel = (pickedLevel - 1 + chambers.length) % chambers.length;
+    usingPick = true;
+    confirmNew = false;
+    syncTitleMenu();
+    sound(310, 0.06, 'triangle', 260, 0.07);
+    return true;
+  }
+  if (ACTIONS.right.includes(code) || ACTIONS.nextChamber.includes(code)) {
+    pickedLevel = (pickedLevel + 1) % chambers.length;
+    usingPick = true;
+    confirmNew = false;
+    syncTitleMenu();
+    sound(310, 0.06, 'triangle', 390, 0.07);
+    return true;
+  }
+  if (!checkpoint) return false;
   if (code === 'KeyN') {
     if (!confirmNew) {
       confirmNew = true;
       $('newRun').textContent = 'Press N again to replace save';
     } else {
       checkpoint = null;
+      usingPick = false;
+      pickedLevel = 0;
       if (!FIXED_SEED) saved.remove('state');
       startRound();
     }
@@ -915,6 +953,8 @@ function finishRound() {
   printPixel($('over-title'),title,light?tone(gold,.32,1.5):gold,3,1);
 }
 function update(dt) {
+  if (wasPressed('prevChamber')) return jumpChamber(-1);
+  if (wasPressed('nextChamber')) return jumpChamber(1);
   if (run.phase !== 'live') {
     transition += dt;
     if (transition > 0.3 && (wasPressed('action') || wasClicked())) {
@@ -3279,6 +3319,13 @@ function frame() {
 build();
 if (typeof resized === 'function') resized();
 reset();
+const _bootLevel = launchParam('level');
+if (_bootLevel !== null) {
+  const n = _bootLevel === 'last' ? chambers.length - 1 : Number(_bootLevel) - 1;
+  if (Number.isInteger(n) && n >= 0 && n < chambers.length) {
+    pickedLevel = n; usingPick = true; startRound();
+  }
+}
 renderer.setAnimationLoop(frame);
 </script>
 </body>
